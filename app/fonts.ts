@@ -1,3 +1,4 @@
+
 import { Playfair_Display, Inter, Amiri } from "next/font/google";
 
 export const playfair = Playfair_Display({
