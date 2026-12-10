@@ -1,7 +1,10 @@
-/node_modules
-/.next/
-/out/
-/build
+# Matches at any depth (root, frontend/, backend/) — not root-anchored,
+# so these correctly ignore nested node_modules/.next/etc. after the
+# frontend+backend restructure, not just the ones at the repo root.
+node_modules/
+.next/
+out/
+build/
 *.pem
 .env*
 .DS_Store

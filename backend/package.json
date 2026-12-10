@@ -1,0 +1,10 @@
+{
+  "name": "faf-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Faizane Auliya Foundation — backend API (skeleton only, Phase 0)",
+  "main": "src/server.js",
+  "scripts": {},
+  "dependencies": {},
+  "devDependencies": {}
+}
