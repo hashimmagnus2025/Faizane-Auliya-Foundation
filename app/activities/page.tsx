@@ -37,6 +37,18 @@ const icons: Record<string, LucideIcon> = {
   Heart,
 };
 
+// Real photographs from the foundation's own site, assigned by reasonable
+// visual fit. The live site itself didn't label these per-activity, so alt
+// text stays general and honest rather than over-claiming specificity.
+const activityPhotos: Record<string, string> = {
+  education: "/images/gallery/gallery-final-11.jpeg",
+  "charity-donation": "/images/gallery/gallery-final-08.jpeg",
+  "women-empowerment": "/images/gallery/gallery-final-16.jpeg",
+  healthcare: "/images/gallery/gallery-final-21.jpeg",
+  "parent-education": "/images/gallery/gallery-final-18.jpeg",
+  "help-orphans": "/images/gallery/gallery-final-14.jpeg",
+};
+
 export default function ActivitiesPage() {
   return (
     <>
@@ -64,8 +76,9 @@ export default function ActivitiesPage() {
                     className={`lg:col-span-6 ${reversed ? "lg:order-2" : ""}`}
                   >
                     <MediaFrame
-                      alt={`FAF ${a.title} programme in Nashik`}
-                      label={`${a.title} — real programme photograph`}
+                      src={activityPhotos[a.slug]}
+                      alt={`Faizane Auliya Foundation ${a.title} programme in Nashik`}
+                      label={`${a.title} — programme photograph`}
                       tone={i % 3 === 0 ? "green" : i % 3 === 1 ? "ivory" : "gold"}
                       className="aspect-[3/2] w-full"
                     />

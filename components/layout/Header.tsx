@@ -26,16 +26,14 @@ export function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-white transition-all duration-base ease-standard ${
-        scrolled
+      className={`sticky top-0 z-50 bg-white transition-all duration-base ease-standard ${scrolled
           ? "border-b border-neutral-200 shadow-sm"
           : "border-b border-transparent"
-      }`}
+        }`}
     >
       <div
-        className={`mx-auto flex max-w-wide items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 2xl:px-16 transition-all duration-base ${
-          scrolled ? "h-20" : "h-24"
-        }`}
+        className={`mx-auto flex max-w-wide items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 2xl:px-16 transition-all duration-base ${scrolled ? "h-24" : "h-24"
+          }`}
       >
         <Logo />
 
@@ -51,11 +49,10 @@ export function Header() {
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative py-1 text-[0.9375rem] font-medium tracking-[0.02em] transition-colors duration-fast after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-gold-500 after:transition-transform after:duration-base after:ease-standard ${
-                      active
+                    className={`relative py-1 text-[0.9375rem] font-medium tracking-[0.02em] transition-colors duration-fast after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-gold-500 after:transition-transform after:duration-base after:ease-standard ${active
                         ? "text-green-800 after:w-full after:scale-x-100"
                         : "text-charcoal after:w-full after:scale-x-0 hover:text-green-700 hover:after:scale-x-100"
-                    }`}
+                      }`}
                   >
                     {link.label}
                   </Link>

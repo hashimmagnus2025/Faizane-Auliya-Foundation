@@ -35,10 +35,12 @@ export default function TeamPage() {
             <article className="grid items-center gap-8 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm md:grid-cols-12">
               <div className="md:col-span-5 lg:col-span-4">
                 <MediaFrame
+                  src={president.photo}
                   alt={`Portrait of ${president.name}, ${president.role}`}
                   label="Portrait to be supplied"
                   tone="green"
                   rounded="md"
+                  sizes="(max-width: 768px) 100vw, 33vw"
                   className="aspect-[4/5] w-full"
                 />
               </div>
@@ -70,6 +72,7 @@ export default function TeamPage() {
               <Reveal key={m.name} delay={i * 0.05}>
                 <article className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm">
                   <MediaFrame
+                    src={m.photo}
                     alt={`Portrait of ${m.name}, ${m.role}`}
                     label="Portrait to be supplied"
                     tone={i % 2 === 0 ? "ivory" : "gold"}
@@ -96,9 +99,8 @@ export default function TeamPage() {
           <Reveal delay={0.1}>
             <p className="mt-8 flex items-start gap-2 text-caption text-neutral-500">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden />
-              Member names and designations are verified. Photographs are shown
-              as neutral placeholders and will be replaced with real portraits
-              once the foundation supplies them — no portraits are fabricated.
+              Names, designations and portraits are sourced directly from the
+              foundation&rsquo;s own records — nothing here is fabricated.
             </p>
           </Reveal>
         </Container>

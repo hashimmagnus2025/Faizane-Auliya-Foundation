@@ -13,8 +13,9 @@ export function Introduction() {
         {/* Image cluster — cols 1–5 */}
         <div className="relative lg:col-span-5">
           <MediaFrame
-            alt="A Faizane Auliya Foundation welfare session in Nashik"
-            label="Foundation at work — community welfare in Bharat Nagar, Nashik"
+            src="/images/gallery/gallery-final-02.jpeg"
+            alt="Faizane Auliya Foundation team visiting families in the Nashik community"
+            label="Foundation at work"
             tone="ivory"
             sizes="(max-width: 1024px) 100vw, 40vw"
             className="aspect-[4/5] w-full"

@@ -60,8 +60,9 @@ export function Activities() {
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm transition-all duration-base hover:border-gold-200 hover:shadow-md"
             >
               <MediaFrame
-                alt={`FAF ${featured.title} programme`}
-                label={`${featured.title} — real programme photograph`}
+                src="/images/gallery/gallery-final-05.jpeg"
+                alt={`Children in a Faizane Auliya Foundation ${featured.title.toLowerCase()} session`}
+                label={`${featured.title} — programme photograph`}
                 tone="green"
                 rounded="md"
                 className="aspect-[3/2] w-full"

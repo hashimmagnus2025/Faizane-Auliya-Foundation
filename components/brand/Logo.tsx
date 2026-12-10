@@ -29,7 +29,7 @@ export function Logo({
       alt="Faizane Auliya Foundation logo"
       width={LOGO_W}
       height={LOGO_H}
-      className={isLight ? "h-14 w-auto" : "h-14 w-auto"}
+      className={isLight ? "h-14 w-auto" : "h-20 w-auto"}
     />
   );
 

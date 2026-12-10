@@ -83,8 +83,9 @@ export function Hero() {
         <div className="hero-media-in relative lg:col-span-6 xl:col-span-7">
           <div className="relative">
             <MediaFrame
-              alt="Faizane Auliya Foundation team supporting families in Nashik"
-              label="Hero photograph — a real FAF moment (classroom, scheme-enrollment desk, or community aid)"
+              src="/images/gallery/gallery-final-01.jpeg"
+              alt="Faizane Auliya Foundation students at a classroom assembly in Nashik"
+              label="Hero photograph"
               tone="green"
               rounded="xl"
               priority

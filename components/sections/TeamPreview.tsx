@@ -1,17 +1,16 @@
-import { ArrowRight, User } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { MediaFrame } from "@/components/brand/MediaFrame";
-import { StarMotif } from "@/components/brand/StarMotif";
 import { team } from "@/content/team";
 
 /**
- * Section 08 — Leadership preview. Shows real names/designations from the
- * audit. Portraits are honest placeholders until real photos are supplied;
- * no fabricated portraits. President (with the only real bio) is featured.
+ * Section 08 — Leadership preview. Real names/designations; portraits kept
+ * as placeholders on this homepage teaser by request (real photos are shown
+ * on the full /team page). President (with the only real bio) is featured.
  */
 export function TeamPreview() {
   const [president, ...rest] = team;
@@ -85,15 +84,6 @@ export function TeamPreview() {
           </div>
         </div>
 
-        <Reveal delay={0.1}>
-          <p className="mt-8 flex items-center gap-2 text-caption text-neutral-500">
-            <StarMotif className="h-4 w-4 text-gold-500" />
-            <span className="inline-flex items-center gap-1">
-              <User className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-              Member portraits will be added once the foundation supplies them.
-            </span>
-          </p>
-        </Reveal>
       </Container>
     </Section>
   );

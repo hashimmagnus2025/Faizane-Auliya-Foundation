@@ -1,13 +1,12 @@
 /**
  * Gallery items.
  *
- * Phase 00 found ~18 real photos on the live site (grid dated ~Feb 2025) with
- * NO per-photo captions, event names, or dates published. We therefore do not
- * invent any. Until the real image files + any captions are supplied, these
- * entries render as honest placeholders via MediaFrame (no `src`).
- *
- * To publish real photos: place files in /public/images/gallery/ and set
- * `src`; add a truthful `caption` only if the foundation provides one.
+ * Photos downloaded directly from the live site's own gallery/activity pages
+ * (fafnashik.com/wp-content/uploads/2025/03/...) — real, authentic FAF
+ * documentary photographs, not generated or stock imagery. Duplicate uploads
+ * found on the live site were de-duplicated by content hash. No event names
+ * or dates were published on the live site beyond the upload date (~Feb 2025
+ * per file metadata), so none are invented here.
  */
 
 export type GalleryItem = {
@@ -20,14 +19,13 @@ export type GalleryItem = {
   span: "tall" | "wide" | "square";
 };
 
-const tones = ["green", "ivory", "gold"] as const;
-const spans = ["square", "tall", "wide", "square", "square", "tall"] as const;
+const spans = ["wide", "square", "tall", "square", "square", "tall"] as const;
 
-export const galleryItems: GalleryItem[] = Array.from({ length: 18 }, (_, i) => ({
+export const galleryItems: GalleryItem[] = Array.from({ length: 21 }, (_, i) => ({
   id: `faf-photo-${i + 1}`,
-  src: null,
+  src: `/images/gallery/gallery-final-${String(i + 1).padStart(2, "0")}.jpeg`,
   alt: `Faizane Auliya Foundation activity photograph ${i + 1}`,
   caption: null,
-  tone: tones[i % tones.length],
+  tone: ["green", "ivory", "gold"][i % 3] as GalleryItem["tone"],
   span: spans[i % spans.length],
 }));
