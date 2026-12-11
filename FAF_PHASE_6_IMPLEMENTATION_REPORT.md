@@ -1,6 +1,8 @@
 # FAF_PHASE_6_IMPLEMENTATION_REPORT.md
 ## Faizane Auliya Foundation — Phase 6: SEO, Core Web Vitals, Performance & Accessibility
 
+> Historical frontend SEO/performance report from the earlier project roadmap. The current task defines Phase 6 as production readiness; see `FAF_DEPLOYMENT_GUIDE.md` and `FAF_SECURITY_AUDIT.md` for the current readiness/security status.
+
 **Date:** 2026-12-10
 **Scope:** Optimization only — no redesign, no brand/logo/palette changes, no fabricated data, no backend/DNS/analytics changes. Phase 7 not started.
 **Stack (unchanged):** Next.js 15.1.6 · React 19 · TypeScript (strict) · Tailwind 3.4 · Framer Motion · Lucide React. Dev-only QA tooling: Playwright + @axe-core/playwright (not shipped).

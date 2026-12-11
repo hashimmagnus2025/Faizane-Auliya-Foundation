@@ -1,0 +1,33 @@
+{
+  "name": "faf-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Faizane Auliya Foundation — backend API",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1",
+    "bootstrap:admin": "node src/scripts/createFirstAdmin.js",
+    "seed:content": "node src/scripts/seedContent.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "file-type": "^22.3.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "razorpay": "^2.9.8",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  }
+}

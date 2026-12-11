@@ -1,0 +1,191 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --focus-ring: #c39a55;
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-ivory text-charcoal font-sans antialiased;
+    font-size: 1rem;
+    text-rendering: optimizeLegibility;
+  }
+
+  @screen lg {
+    body {
+      font-size: 1.125rem;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-green-900;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible, consistent keyboard focus everywhere */
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--faf-canvas, #f8f6ef), 0 0 0 4px var(--focus-ring);
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: #d5af70;
+    color: #081e19;
+  }
+}
+
+@layer components {
+  /* Signature section-opening rhythm: gold overline above a serif headline */
+  .overline {
+    @apply font-sans text-overline font-semibold uppercase text-gold-700;
+  }
+  .overline-on-dark {
+    @apply font-sans text-overline font-semibold uppercase text-gold-400;
+  }
+
+  /* Numbers presented as evidence */
+  .numeric {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .link-underline {
+    @apply relative inline-flex items-center gap-2 font-medium text-green-700 transition-colors duration-fast;
+  }
+  .link-underline::after {
+    content: "";
+    @apply absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-gold-500 transition-transform duration-base ease-standard;
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after {
+    @apply scale-x-100;
+  }
+}
+
+@layer utilities {
+  .text-measure {
+    max-width: 72ch;
+  }
+}
+
+/* Scroll reveal — progressive enhancement.
+   Default (no-JS / SSR): fully visible, never blocked.
+   With JS (`.js` on <html>): start hidden, reveal via `.is-in` (added by the
+   Reveal component's IntersectionObserver). Only transform/opacity animate. */
+.js .faf-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.55s var(--ease-emphasis),
+    transform 0.55s var(--ease-emphasis);
+}
+.js .faf-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .faf-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Subtle route-entrance transition. Pure CSS so it is safe without JS
+   (the animation still ends at the visible state) and is neutralised by the
+   reduced-motion guard below. Re-triggers on navigation because app/template
+   remounts this wrapper per route. */
+@keyframes faf-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: faf-page-in 360ms var(--ease-standard) both;
+}
+
+/* Hero on-load entrance — pure CSS (no JS, no hydration dependency, no-JS
+   safe, neutralised by the reduced-motion guard). Stagger via inline delay. */
+@keyframes faf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-rise {
+  animation: faf-rise 0.6s var(--ease-emphasis) both;
+}
+@keyframes faf-media-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-media-in {
+  animation: faf-media-in 0.8s var(--ease-emphasis) both;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .donation-receipt-print-target,
+  .donation-receipt-print-target * {
+    visibility: visible !important;
+  }
+  .donation-receipt-print-target {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+    padding: 24px !important;
+  }
+  .donation-receipt-print-target button {
+    display: none !important;
+  }
+}
+
+/* Respect user motion preferences globally (belt-and-braces alongside
+   Framer Motion's useReducedMotion in the motion/ wrappers). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,10 +1,19 @@
-/node_modules
-/.next/
-/out/
-/build
+# Matches at any depth (root, frontend/, backend/) — not root-anchored,
+# so these correctly ignore nested node_modules/.next/etc. after the
+# frontend+backend restructure, not just the ones at the repo root.
+node_modules/
+.next/
+out/
+build/
 *.pem
 .env*
+!.env.example
+!**/.env.example
 .DS_Store
 *.tsbuildinfo
+
+# Admin-uploaded images (Phase 3) — local disk storage, never committed.
+# Directory structure is recreated at runtime by upload.service.js.
+uploads/
 next-env.d.ts
 .vercel
