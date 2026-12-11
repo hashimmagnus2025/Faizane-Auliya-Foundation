@@ -6,16 +6,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { GirihTexture } from "@/components/brand/GirihTexture";
 import { StarMotif } from "@/components/brand/StarMotif";
 import { donation } from "@/content/site";
-
-// Impact framing uses only verified scheme figures (content/impact.ts).
-const tiers = [
-  { amount: "₹2,200", note: "supports a child for a month via Bal Sangopan Yojana" },
-  { amount: "₹3,000", note: "funds a senior citizen's Vayashree Yojana grant" },
-  { amount: "₹5,000+", note: "helps keep more students in school through monetary support" },
-];
+import { getHomePageContent } from "@/lib/content-api";
 
 /** Section 09 — Donation CTA. Links ONLY to the verified external form. */
-export function DonateCta() {
+export async function DonateCta() {
+  const home = await getHomePageContent();
   return (
     <Section id="donate" tone="inverse-deep" className="scroll-mt-24 overflow-hidden">
       <GirihTexture className="pointer-events-none absolute -right-16 top-1/2 h-96 w-96 -translate-y-1/2 text-gold-400 opacity-[0.07]" />
@@ -28,14 +23,12 @@ export function DonateCta() {
                 Your support
               </span>
               <h2 className="mt-4 text-h2 !text-ivory">
-                Give once. Change a family&rsquo;s year.
+                {home.donateCtaHeading}
               </h2>
             </Reveal>
             <Reveal delay={0.08}>
               <p className="mt-6 max-w-measure text-body-lg text-green-100">
-                Every contribution goes directly into education, healthcare and
-                welfare for families in Nashik. Donations are processed securely
-                through our official donation form.
+                {home.donateCtaBody}
               </p>
             </Reveal>
             <Reveal delay={0.16}>
@@ -66,7 +59,7 @@ export function DonateCta() {
 
           <div className="lg:col-span-6">
             <ul className="grid gap-4">
-              {tiers.map((t, i) => (
+              {home.donateCtaExamples.map((t, i) => (
                 <li key={t.amount}>
                   <Reveal delay={i * 0.08}>
                     <div className="flex items-center gap-5 rounded-xl border border-green-600 bg-green-700/60 p-6">

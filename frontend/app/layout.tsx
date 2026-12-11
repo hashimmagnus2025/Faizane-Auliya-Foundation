@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { playfair, inter, amiri } from "./fonts";
-import { foundation, contact, socials, siteUrl } from "@/content/site";
-import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { foundation, siteUrl } from "@/content/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -46,48 +43,19 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Shared shell only — html/body/fonts/skip-link. The public site's
+ * AnnouncementBar/Header/Footer/JSON-LD now live in app/(site)/layout.tsx
+ * (a route group covering every public page), and app/admin/** has its own
+ * separate layout — neither inherits the other's chrome. Previously these
+ * lived here directly, which meant /admin/** incorrectly rendered the
+ * public nav/footer around the admin panel.
+ */
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // JSON-LD graph: Organization (NGO) + WebSite. Verified facts only — no
-  // ratings, reviews, awards, or unsupported registration claims.
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "NGO",
-        "@id": `${siteUrl}/#organization`,
-        name: foundation.name,
-        alternateName: foundation.shortName,
-        url: siteUrl,
-        foundingDate: foundation.registeredYear,
-        description: foundation.description,
-        areaServed: "Nashik, Maharashtra, India",
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: "Lane No. 2, opposite Sarkar Medical, Bharat Nagar",
-          addressLocality: "Nashik",
-          addressRegion: "Maharashtra",
-          postalCode: "422006",
-          addressCountry: "IN",
-        },
-        email: contact.email,
-        telephone: "+91 98818 62777",
-        sameAs: socials.map((s) => s.href),
-      },
-      {
-        "@type": "WebSite",
-        "@id": `${siteUrl}/#website`,
-        url: siteUrl,
-        name: foundation.name,
-        inLanguage: "en-IN",
-        publisher: { "@id": `${siteUrl}/#organization` },
-      },
-    ],
-  };
-
   return (
     <html
       lang="en"
@@ -108,16 +76,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <AnnouncementBar />
-        <Header />
-        <main id="main" className="overflow-x-clip">
-          {children}
-        </main>
-        <Footer />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        {children}
       </body>
     </html>
   );

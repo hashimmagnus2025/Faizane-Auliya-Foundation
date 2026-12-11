@@ -4,10 +4,11 @@ import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/motion/Reveal";
 import { StarMotif } from "@/components/brand/StarMotif";
 import { GirihTexture } from "@/components/brand/GirihTexture";
-import { foundation } from "@/content/site";
+import { getMissionVisionContent } from "@/lib/content-api";
 
 /** Section 04 — Mission & Vision, distinguished as an ivory card + green card. */
-export function MissionVision() {
+export async function MissionVision() {
+  const { mission, vision } = await getMissionVisionContent();
   return (
     <Section tone="surface" className="overflow-hidden">
       <Container>
@@ -26,7 +27,7 @@ export function MissionVision() {
               </div>
               <h3 className="text-h3 text-green-900">Our Mission</h3>
               <p className="mt-4 text-body-lg text-neutral-600">
-                {foundation.mission}
+                {mission}
               </p>
             </article>
           </Reveal>
@@ -41,7 +42,7 @@ export function MissionVision() {
                 </div>
                 <h3 className="text-h3 !text-ivory">Our Vision</h3>
                 <p className="mt-4 text-body-lg text-green-100">
-                  {foundation.vision}
+                  {vision}
                 </p>
               </div>
             </article>

@@ -4,16 +4,18 @@ import { Reveal } from "@/components/motion/Reveal";
 import { MediaFrame } from "@/components/brand/MediaFrame";
 import { StarMotif } from "@/components/brand/StarMotif";
 import { foundation } from "@/content/site";
+import { getHomePageContent } from "@/lib/content-api";
 
 /** Section 03 — Foundation introduction, editorial 5/7 split. */
-export function Introduction() {
+export async function Introduction() {
+  const home = await getHomePageContent();
   return (
     <Section id="about" tone="canvas" className="scroll-mt-24">
       <div className="mx-auto grid max-w-content items-center gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:px-12">
         {/* Image cluster — cols 1–5 */}
         <div className="relative lg:col-span-5">
           <MediaFrame
-            src="/images/gallery/gallery-final-02.jpeg"
+            src={home.introImageUrl}
             alt="Faizane Auliya Foundation team visiting families in the Nashik community"
             label="Foundation at work"
             tone="ivory"
@@ -40,23 +42,16 @@ export function Introduction() {
         <div className="lg:col-span-7">
           <Reveal>
             <span className="overline">Who we are</span>
-            <h2 className="mt-4 text-h2">
-              A Nashik foundation built on service, trust and faith.
-            </h2>
+            <h2 className="mt-4 text-h2">{home.introHeading}</h2>
           </Reveal>
           <Reveal delay={0.08}>
             <p className="mt-6 max-w-measure text-body-lg text-neutral-600">
-              {foundation.name} was officially registered in{" "}
-              {foundation.registeredYear} and began its welfare services in{" "}
-              {foundation.servicesSince}. From Bharat Nagar, Nashik, we work
-              across healthcare, education and social welfare &mdash; helping
-              vulnerable families access the support and opportunities they
-              deserve.
+              {home.introBody}
             </p>
           </Reveal>
           <Reveal delay={0.14}>
             <ul className="mt-8 grid gap-3 sm:grid-cols-3">
-              {foundation.focusAreas.map((area) => (
+              {home.focusAreas.map((area) => (
                 <li
                   key={area}
                   className="flex items-center gap-2.5 rounded-md border border-neutral-200 bg-neutral-100 px-4 py-3 text-body-sm font-medium text-green-800"

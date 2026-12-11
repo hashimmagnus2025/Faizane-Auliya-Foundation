@@ -72,14 +72,13 @@ export const navLinks = [
 export const donation = {
   // Verified external donation form from the live site.
   externalFormUrl: "https://donate.fafnashik.com/donation/createform",
-  // VERIFY: no UPI ID / QR / bank details were published on the live site.
-  // Do not render payment details until the client supplies verified values.
+  // Display-only bank transfer details supplied and approved by the foundation.
   upiId: null as string | null,
   qrImage: null as string | null,
-  bankDetails: null as null | {
-    accountName: string;
-    accountNumber: string;
-    ifsc: string;
-    bank: string;
+  bankDetails: {
+    accountName: "FAIZANE AULIYA FOUNDATION",
+    accountNumber: "502000 721396 29",
+    ifsc: "HDFC0000064",
+    bank: "HDFC BANK",
   },
 } as const;

@@ -15,7 +15,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { MediaFrame } from "@/components/brand/MediaFrame";
-import { activities } from "@/content/activities";
+import { getActivities, getHomePageContent } from "@/lib/content-api";
 
 const icons: Record<string, LucideIcon> = {
   GraduationCap,
@@ -29,9 +29,22 @@ const icons: Record<string, LucideIcon> = {
 /**
  * Section 05 — Activities. Deliberately NOT a uniform grid:
  * the first programme is a featured media card; the rest are an editorial
- * list of rows with hover affordance.
+ * list of rows with hover affordance. The featured card's image is a
+ * homepage-specific choice (Page("home").sections.featuredActivityImage) —
+ * intentionally different from that same activity's own photo on the full
+ * /activities page, exactly matching the pre-CMS hardcoded behavior.
  */
-export function Activities() {
+export async function Activities() {
+  const [activities, home] = await Promise.all([getActivities(), getHomePageContent()]);
+  if (activities.length === 0) {
+    return (
+      <Section id="activities" tone="canvas" className="scroll-mt-24">
+        <Container>
+          <SectionHeading overline="How we help" title="Our activities" intro="No activities are currently published." />
+        </Container>
+      </Section>
+    );
+  }
   const [featured, ...rest] = activities;
   const FeaturedIcon = icons[featured.icon];
 
@@ -42,7 +55,7 @@ export function Activities() {
           <SectionHeading
             overline="How we help"
             title="Our activities"
-            intro="Six focused programmes, each meeting a real need in our community — from the classroom to the clinic."
+            intro={`${activities.length === 6 ? "Six" : activities.length} focused programmes, each meeting a real need in our community — from the classroom to the clinic.`}
           />
           <Reveal delay={0.1} className="shrink-0">
             <ButtonLink href="/activities" variant="outline">
@@ -60,7 +73,7 @@ export function Activities() {
               className="group flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm transition-all duration-base hover:border-gold-200 hover:shadow-md"
             >
               <MediaFrame
-                src="/images/gallery/gallery-final-05.jpeg"
+                src={home.featuredActivityImageUrl}
                 alt={`Children in a Faizane Auliya Foundation ${featured.title.toLowerCase()} session`}
                 label={`${featured.title} — programme photograph`}
                 tone="green"

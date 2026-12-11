@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertCircle, Send, Mail } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { contact } from "@/content/site";
+import { publicApiUrl } from "@/lib/public-api";
 
 type Fields = {
   name: string;
@@ -32,18 +33,16 @@ function validate(values: Fields): Errors {
   return errors;
 }
 
-/**
- * Accessible, client-side validated contact form.
- *
- * NO BACKEND: this project is frontend-only. On a valid submit we DO NOT
- * claim the message was sent or stored. Instead we open the visitor's email
- * client (mailto) with the details pre-filled — an honest fallback — and show
- * a clear notice that a mail/API integration is required for production.
- */
+/** Accessible, client-side validated contact form. Submits to the backend
+ * (stored in MongoDB, visible in the admin inbox); falls back to a mailto
+ * link only if the request itself fails (network/server error), so a
+ * visitor's message is never silently lost. */
 export function ContactForm() {
   const [values, setValues] = useState<Fields>(empty);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const update =
     (key: keyof Fields) =>
@@ -56,7 +55,7 @@ export function ContactForm() {
       if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
     };
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
@@ -68,13 +67,35 @@ export function ContactForm() {
       first?.focus();
       return;
     }
-    // Honest mailto fallback — no fake "message sent".
-    const body = encodeURIComponent(
-      `Name: ${values.name}\nEmail: ${values.email}\nPhone: ${values.phone || "—"}\n\n${values.message}`,
-    );
-    const subject = encodeURIComponent(values.subject);
-    window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
-    setSubmitted(true);
+
+    setSending(true);
+    setSubmitError(false);
+    try {
+      const res = await fetch(publicApiUrl("/api/public/contact"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          phone: values.phone || null,
+          subject: values.subject,
+          message: values.message,
+        }),
+      });
+      if (!res.ok) throw new Error("Request failed.");
+      setSubmitted(true);
+      setValues(empty);
+    } catch {
+      // Honest fallback if the request itself fails — never claim success.
+      const body = encodeURIComponent(
+        `Name: ${values.name}\nEmail: ${values.email}\nPhone: ${values.phone || "—"}\n\n${values.message}`,
+      );
+      const subject = encodeURIComponent(values.subject);
+      window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
+      setSubmitError(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   const fieldBase =
@@ -84,17 +105,24 @@ export function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-      {submitted ? (
+      {submitted && !submitError ? (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-gold-200 bg-gold-50 px-5 py-4 text-body-sm text-neutral-700"
+        >
+          <Mail className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" aria-hidden />
+          <p>Thank you — your message has been received. We&rsquo;ll get back to you soon.</p>
+        </div>
+      ) : null}
+      {submitted && submitError ? (
         <div
           role="status"
           className="flex items-start gap-3 rounded-lg border border-gold-200 bg-gold-50 px-5 py-4 text-body-sm text-neutral-700"
         >
           <Mail className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" aria-hidden />
           <p>
-            Your email app should have opened with your message ready to send to{" "}
-            <strong>{contact.email}</strong>. If it didn&rsquo;t, please email us
-            directly. (This site is frontend-only — a mail/API integration is
-            required before the form can send automatically.)
+            We couldn&rsquo;t reach the server, so your email app should have opened with your message
+            ready to send to <strong>{contact.email}</strong> instead.
           </p>
         </div>
       ) : null}
@@ -165,9 +193,9 @@ export function ContactForm() {
         ) : null}
       </div>
 
-      <Button type="submit" variant="primary" size="lg" className="mt-1 w-full sm:w-auto">
+      <Button type="submit" variant="primary" size="lg" disabled={sending} className="mt-1 w-full sm:w-auto">
         <Send className="h-5 w-5" strokeWidth={1.75} />
-        Send message
+        {sending ? "Sending…" : "Send message"}
       </Button>
     </form>
   );

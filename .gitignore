@@ -7,7 +7,13 @@ out/
 build/
 *.pem
 .env*
+!.env.example
+!**/.env.example
 .DS_Store
 *.tsbuildinfo
+
+# Admin-uploaded images (Phase 3) — local disk storage, never committed.
+# Directory structure is recreated at runtime by upload.service.js.
+uploads/
 next-env.d.ts
 .vercel

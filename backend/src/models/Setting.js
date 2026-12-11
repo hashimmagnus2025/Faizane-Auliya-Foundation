@@ -1,0 +1,35 @@
+import mongoose from "mongoose";
+
+const { Schema } = mongoose;
+const socialSchema = new Schema(
+  {
+    label: { type: String, required: true, trim: true },
+    href: { type: String, required: true, trim: true },
+    icon: { type: String, required: true, enum: ["facebook", "youtube", "linkedin", "instagram"] },
+  },
+  { _id: false },
+);
+
+/**
+ * Single-document collection (enforced by the unique `key:"global"` +
+ * upsert-only access in the controller). Contact details and verified social
+ * links are public-facing; payment details remain outside this model.
+ */
+const settingSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true, default: "global" },
+    contact: {
+      phone: { type: String, default: null },
+      phoneHref: { type: String, default: null },
+      email: { type: String, default: null },
+      address: { type: String, default: null },
+      // Never fabricated — stays null until the foundation confirms hours,
+      // exactly matching content/site.ts's existing VERIFY: flag.
+      hours: { type: String, default: null },
+    },
+    socials: { type: [socialSchema], default: null },
+  },
+  { timestamps: true },
+);
+
+export const Setting = mongoose.model("Setting", settingSchema);

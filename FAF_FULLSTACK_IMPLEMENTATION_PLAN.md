@@ -1,6 +1,6 @@
-# FAF Full-Stack Implementation Plan (Proposal)
+# FAF Full-Stack Implementation Plan
 
-Status: proposal only. **No implementation begins until explicit approval.** This plan sequences the work, lists deployment requirements, and lists every credential/service needed from the foundation/user before each phase can actually start (not just be scaffolded).
+Status: this file is the original historical proposal; the user has since authorized implementation. Phases 0–5 are complete, Phase 4 gateway execution remains blocked on Razorpay TEST MODE credentials/webhook secret, and Phase 6 production readiness is in progress. Some phase names and credential prerequisites below are superseded by the current implementation and `FAF_DEPLOYMENT_GUIDE.md`. No commits, pushes, merges or deployments are authorized.
 
 ---
 

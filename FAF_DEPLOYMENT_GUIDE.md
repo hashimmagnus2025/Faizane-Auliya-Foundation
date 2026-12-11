@@ -1,95 +1,91 @@
-# FAF_DEPLOYMENT_GUIDE.md
-## Faizane Auliya Foundation — Deployment Preparation
+# FAF Deployment and Production Readiness
 
-**Date:** 2026-12-10
-**Status: no hosting provider configured, and none assumed.** Per the brief, I inspected the repository rather than guessing — findings and options below. **No deployment has been performed.** I have not deployed to a preview/staging environment because no hosting account/access was available to me in this environment, and production deployment requires your explicit approval regardless.
+## Current status
 
----
+- The project is a Next.js + Express + MongoDB application with the Next.js same-origin BFF, admin CMS and donation APIs.
+- No production provider, production domain, production MongoDB cluster, persistent image store, Razorpay credentials or monitoring service is configured here.
+- No deployment, DNS change or live payment configuration has been performed.
+- Razorpay TEST MODE is enforced: the backend rejects any configured `RAZORPAY_KEY_ID` that does not start with `rzp_test_`.
 
-## 1. What was inspected
+## Application layout
 
-| Item | Finding |
-|------|---------|
-| Git repository | **None** — `git status` reports "not a git repository". No remote, no commit history. |
-| Hosting config files | **None found** — no `vercel.json`, `netlify.toml`, `Dockerfile`, `.github/workflows/`, `render.yaml`, `fly.toml`, or similar. |
-| `package.json` build command | `npm run build` → `next build` |
-| Start command | `npm run start` → `next start` (serves the build; needs a Node runtime) |
-| Output mode | Default Next.js output (`.next/` — **not** `output: "export"**). The app is **not** configured for static HTML export. |
-| Environment variables | **None required or referenced anywhere** in the codebase (`process.env` search found no usage). Nothing to configure. |
-| Domain | `https://fafnashik.com` is referenced as the canonical URL in `content/site.ts` (`siteUrl`) for metadata/sitemap/robots — this assumes that domain stays the production domain; update it there if that changes. |
+- `frontend/`: Next.js website, server-rendered CMS content, Admin Panel and BFF. Run with `npm run dev`; production uses `npm run build` then `npm run start`.
+- `backend/`: Express API, authentication/RBAC, MongoDB models, uploads and payment webhooks. Run with `npm run dev` or `npm start`.
+- Browser admin requests use the same-origin Next.js BFF. The httpOnly JWT cookie is not sent to Express; the BFF forwards a bearer token over server-to-server HTTP(S).
+- Public content and asset requests use `NEXT_PUBLIC_BACKEND_ASSET_URL`; the private BFF uses `BACKEND_INTERNAL_URL`.
 
-**Conclusion: the hosting provider is unknown/undetermined.** I am not assuming Vercel, Netlify, or anything else.
+## Required environment variables
 
----
+Never commit `.env` files, print their values to logs, or place server-only secrets in `NEXT_PUBLIC_*` variables. Use each host's encrypted secret manager.
 
-## 2. A fact that affects which hosts will work
+### Backend
 
-`app/opengraph-image.tsx` declares `export const runtime = "edge"`. This generates the social-share image **dynamically at request time** rather than at build time. This means:
+| Variable | Required | Production guidance |
+|---|---:|---|
+| `NODE_ENV` | Yes | Set to `production`. |
+| `PORT` | Host-specific | Use the port provided by the host. |
+| `MONGODB_URI` | Yes | Use a production database/user with least privilege; restrict network access. |
+| `FRONTEND_URL` | Yes | Exact HTTPS frontend origin; no wildcard. Express CORS uses `credentials: false` because admin auth is BFF-based. |
+| `JWT_SECRET` | Yes | Generate a unique high-entropy secret, 32+ characters. Rotate through a planned session invalidation. |
+| `JWT_EXPIRES_IN` | No | Choose a short operationally appropriate lifetime. |
+| `RAZORPAY_KEY_ID` | Optional | TEST MODE only; must start with `rzp_test_`. Never set a live key in this application without explicit owner approval and a separate reviewed change. |
+| `RAZORPAY_KEY_SECRET` | Optional | Razorpay TEST MODE secret; backend only. |
+| `RAZORPAY_WEBHOOK_SECRET` | Optional | Secret for the configured TEST MODE webhook; backend only. |
 
-- ✅ Works on: **Vercel** (zero config — Next.js's native platform, edge runtime supported out of the box), or any **Node.js/Edge-capable host** that runs `next start` as a long-lived server/serverless function (e.g. a VPS, Render, Railway, Fly.io, AWS Amplify/App Runner, self-hosted Node + reverse proxy).
-- ❌ Does **not** work on: a **pure static file host** (plain Netlify "static" mode without their Next.js runtime adapter, GitHub Pages, a plain S3+CloudFront bucket, or `next export`) — those can't execute the edge function that generates the OG image on demand.
-- If you need a purely static deploy, the fix is simple (replace the dynamic OG image with a single pre-generated static PNG) — tell me and I'll do it, but **I have not made that change**, since it would be a product decision about hosting, not a QA fix.
+### Frontend
 
----
+| Variable | Required | Production guidance |
+|---|---:|---|
+| `BACKEND_INTERNAL_URL` | Yes | Server-only backend origin reachable from the Next.js runtime. Never prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_BACKEND_ASSET_URL` | Yes | Public HTTPS backend origin used by browser public APIs and uploaded images. |
 
-## 3. Deployment options (you choose; I deploy once you confirm)
+## Domain, HTTPS, cookies and CORS
 
-### Option A — Vercel (simplest for Next.js, recommended if no preference)
-1. Push this repo to GitHub/GitLab/Bitbucket (see §5 for initializing git).
-2. Import the repo at vercel.com → it auto-detects Next.js. Build command `next build`, output handled automatically. No env vars needed.
-3. Point your domain (`fafnashik.com`) at the Vercel-assigned nameservers/CNAME per their dashboard instructions.
-4. Every push to `main` (or your chosen branch) auto-deploys; PRs get preview URLs for free — useful for staging review before promoting to production.
+1. Select the hosting providers and confirm the canonical domain before deployment; this repository does not assume a provider.
+2. Terminate HTTPS at the hosting platform or reverse proxy for both frontend and public backend endpoints. Enable HTTP-to-HTTPS redirects and choose one canonical `www` policy at the host/DNS layer.
+3. Configure `FRONTEND_URL` to the exact HTTPS frontend origin. Do not use wildcard origins.
+4. Configure `BACKEND_INTERNAL_URL` for server-to-server calls and `NEXT_PUBLIC_BACKEND_ASSET_URL` for public browser requests. The latter must serve `/api/public/*` and `/uploads/*` over HTTPS.
+5. In production, the admin cookie must remain `HttpOnly`, `Secure`, and `SameSite=Lax`. The Next.js BFF rejects state-changing requests unless the `Origin` exactly matches the request's site origin. Do not proxy admin calls directly from browser to Express.
+6. Confirm the hosting platform preserves the original host/protocol headers so Next.js constructs the correct same-origin URL.
 
-### Option B — Netlify (with the Next.js runtime, not plain static)
-1. Push to git as above.
-2. Connect the repo in Netlify; ensure the **Next.js Runtime** plugin is enabled (handles SSR/edge functions like our OG image). Build command `next build`.
-3. Point DNS per Netlify's instructions.
+## Razorpay TEST MODE readiness
 
-### Option C — Self-managed Node host (VPS, Railway, Render, Fly.io, etc.)
-1. `npm ci && npm run build`
-2. `npm run start` (or a process manager like `pm2 start npm --name faf -- start`) behind a reverse proxy (Nginx/Caddy) terminating HTTPS.
-3. Ensure Node 18.18+ (project uses Next 15/React 19 — confirm host Node version compatibility; this machine ran Node v22).
+- Add only test-mode key ID/secret to the backend secret manager. The key ID is returned to Checkout by the backend; the key secret and webhook secret must never reach the browser or frontend build.
+- Configure the Razorpay TEST MODE webhook only after the backend has a reachable HTTPS URL. Subscribe to `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed` and/or `payment.refunded` as applicable.
+- Set the webhook secret in `RAZORPAY_WEBHOOK_SECRET`, confirm raw-body signature verification, then use Razorpay's documented test flow and webhook delivery logs to verify pending, paid, failed, duplicate delivery, amount mismatch and refund behavior.
+- Do not mark donations paid from browser callbacks or admin actions. The backend requires a verified webhook and matches captured amount/currency against the order.
+- Current environment has no Razorpay credentials or webhook secret; the real gateway flow has not been exercised. Live payments remain disabled.
 
-### Option D — Static export (only if you don't need the dynamic OG image)
-Requires one small code change (see §2) before `next export`/`output: "export"` becomes viable — not done yet.
+## Persistent image storage
 
-**→ Please confirm which option (or another provider entirely) you want, and I'll prepare the exact steps/config for that specific target.**
+The current upload service validates/re-encodes images and stores them locally under `backend/uploads`. This is suitable only when the production backend has a durable persistent volume and a single-writer deployment strategy. Ephemeral filesystems or multiple replicas can lose/diverge images.
 
----
+Before production, choose and implement a persistent object-storage provider or verified persistent volume, preserve upload module paths/URLs, restrict public access to image objects, and test replacement/deletion with cross-model reference protection. Back up uploaded media separately from MongoDB. No storage provider is configured in this repository.
 
-## 4. Build verification (already done, reusable in CI)
+## MongoDB backup and restore plan
 
-```bash
-npm ci                # clean install
-npm run typecheck     # tsc --noEmit — passed
-npm run lint          # next lint — passed, 0 warnings
-npm run build         # next build — passed, 13 routes generated
-```
-No environment variables are required for the build to succeed.
+1. Enable the provider's managed snapshots/PITR if available and use a dedicated least-privilege backup identity.
+2. Additionally schedule encrypted `mongodump --archive --gzip` backups to a separate private storage account; do not save credentials in scripts or repository files.
+3. Set a documented retention schedule (daily snapshots plus longer weekly/monthly retention according to the foundation's recovery objectives) and alert on missed backups.
+4. Include uploaded media in backups or rely on tested object-store versioning/replication.
+5. Perform and record a restore drill into a non-production database before launch and periodically afterward. A backup that has not been restored is not verified.
 
----
+No automated backup job or restore drill is configured here.
 
-## 5. Before any deploy — recommended prep steps (not yet done)
+## Logging, monitoring and performance
 
-1. **Initialize git** (`git init`, add a sensible `.gitignore`-respecting first commit) so the host can pull from a real repo. `.gitignore` is already correctly configured (excludes `node_modules`, `.next/`, `.env*`, etc.).
-2. **Confirm the canonical domain** matches `siteUrl` in `content/site.ts` (currently `https://fafnashik.com`).
-3. **Decide on www vs non-www** and set up the corresponding redirect at the host/DNS level (see `SEO_SETUP_GUIDE.md` §1).
-4. **Re-run the build on the actual target Node version** the host provides, to rule out environment differences.
+- The backend currently logs errors to the process console. Before production, add structured, redacted logs, request correlation IDs, uptime/health monitoring and alerts for database, upload, webhook and server errors. Never log donor PII, tokens, signatures or secrets.
+- Configure hosting alerts, resource limits and log retention. Rate limiting currently uses process memory; use a shared store if deploying multiple API replicas.
+- Public content uses Next.js cache tags, and successful BFF CMS mutations revalidate resource/page-specific tags. Confirm cache invalidation from the deployed frontend after every CMS group.
+- Measure production Core Web Vitals and API response times after deployment; local build/lab measurements are not field results.
 
----
+## Backups, SEO and operational checklist
 
-## 6. Rollback plan (once deployed)
-
-- **Vercel/Netlify:** both keep immutable deployments — rolling back is "promote a previous deployment" in their dashboard, no code changes needed. This is the safest option and why Option A/B are recommended.
-- **Self-managed (Option C):** keep the previous build's `.next/` directory (or a tagged git commit) and redeploy it; or run two versions behind the reverse proxy and switch the upstream pointer back.
-- In all cases: **never delete the previous working deployment until the new one is confirmed healthy** (check all 8 routes + sitemap + robots respond correctly post-deploy).
-
----
-
-## 7. Explicit confirmations required before I proceed further
-
-- [ ] **Confirm the hosting provider** (Vercel / Netlify / self-managed / other) — I will not guess or default to one.
-- [ ] **Confirm whether the dynamic OG image is acceptable**, or whether you want it swapped for a static PNG to support a plain-static host.
-- [ ] **Explicit approval** before any production deployment or DNS change — none will be made without it.
-
-No DNS, hosting account, or production environment has been touched in this phase.
+- Review `FAF_API_DOCUMENTATION.md` and `FAF_DATABASE_SCHEMA.md` for implemented route/model contracts.
+- Verify `/robots.txt`, `/sitemap.xml`, canonical URLs, page metadata, JSON-LD and public 404 behavior on the chosen domain.
+- Verify uploaded media, admin login/session renewal, role permissions, contact submissions and all CMS cache invalidation in a staging environment.
+- Confirm HTTPS, cookie attributes, exact CORS origin, BFF same-origin enforcement, rate limiting, database network restrictions, backups, restore, monitoring and log redaction.
+- Run backend tests: `cd backend` then `npm test`.
+- Run frontend checks: `cd frontend` then `npm run typecheck`, `npm run lint` and `npm run build`. Do not run `next build` while `next dev` is using the same `.next` directory; stop the dev server only with the owner's approval.
+- Run browser E2E and desktop/tablet/mobile checks against a staging deployment. No complete Admin browser E2E, production payment test, or cross-device verification is claimed by this document.
+- Do not deploy, change DNS, switch Razorpay to live mode, or modify production without explicit approval.

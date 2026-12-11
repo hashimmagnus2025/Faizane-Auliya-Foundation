@@ -5,15 +5,19 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { MediaFrame } from "@/components/brand/MediaFrame";
-import { team } from "@/content/team";
+import { getTeam } from "@/lib/content-api";
 
 /**
  * Section 08 — Leadership preview. Real names/designations; portraits kept
  * as placeholders on this homepage teaser by request (real photos are shown
- * on the full /team page). President (with the only real bio) is featured.
+ * on the full /team page) — photoUrl is deliberately never read here, even
+ * though the data layer provides it. President (with the only real bio) is
+ * featured.
  */
-export function TeamPreview() {
-  const [president, ...rest] = team;
+export async function TeamPreview() {
+  const team = await getTeam();
+  const president = team.find((m) => m.isPresident) ?? team[0];
+  const rest = team.filter((m) => m !== president);
   const preview = rest.slice(0, 3); // show President + 3 others on home
 
   return (
@@ -33,6 +37,7 @@ export function TeamPreview() {
           </Reveal>
         </div>
 
+        {president ? (
         <div className="mt-12 grid gap-6 lg:grid-cols-12">
           {/* Featured: President */}
           <Reveal className="lg:col-span-5">
@@ -83,7 +88,7 @@ export function TeamPreview() {
             ))}
           </div>
         </div>
-
+        ) : <p className="mt-8 text-body-sm text-neutral-600">No team members are currently published.</p>}
       </Container>
     </Section>
   );

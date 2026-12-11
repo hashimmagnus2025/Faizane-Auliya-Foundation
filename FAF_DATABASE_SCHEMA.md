@@ -1,12 +1,12 @@
-# FAF Database Schema Proposal (MongoDB + Mongoose)
+# FAF Database Schema (MongoDB + Mongoose)
 
-Status: proposal only, no models created yet. Field choices map directly to what the existing `content/*.ts` files already contain, so migration is a straight copy, not a redesign.
+Status: Phases 3–5 CMS, donation, contact-submission and admin models are implemented. The donation schema below reflects the current code. Field choices map to existing verified content and must not introduce unverified foundation claims.
 
 General conventions for every schema below:
 - `timestamps: true` on every model (`createdAt`, `updatedAt`).
 - `order: Number` (default `0`) on every content collection that renders as an ordered list, so admin drag-reorder maps to a simple sort.
 - `published: Boolean` (default per-model, noted below) so draft content never leaks to public APIs.
-- Image fields store `{ url, publicId, alt }` — never raw binary — where `publicId` is the Cloudinary asset id (needed to delete/replace the asset later).
+- Image fields store `{ url, filename, width, height }` — never raw binary. The current development implementation stores sanitized uploads locally; production requires persistent storage.
 
 ---
 
@@ -58,20 +58,25 @@ One document per route. Modeled as a flexible key-value document per page slug r
 ```js
 sections: {
   heroOverline: String,            // e.g. "Nashik, Maharashtra · Est. 2019"
-  heroHeadingLines: [String],      // the 3 staggered <span> lines in Hero.tsx
+  heroHeadingLine1: String,
+  heroHeadingPrefix: String,
+  heroHeadingHighlight: String,    // retains the existing gold-highlight treatment
+  heroHeadingLine3: String,
   heroDescription: String,
-  heroImage: { url: String, publicId: String, alt: String },
+  heroImage: { url: String, filename: String, width: Number, height: Number },
   heroStats: [{ value: String, label: String }],   // "300+ students supported", "₹25 Lakh+ disbursed", "Serving since 2020"
   introHeading: String,
   introBody: String,
   trustPillars: [{ icon: String, title: String, body: String }],  // WhySupport.tsx's 4 cards; icon validated against the same lucide allow-list as Activity.icon
   donateCtaHeading: String,
   donateCtaBody: String,
+  donateCtaExamples: [{ amount: String, note: String }],
 }
 ```
 
 - `Mixed` is deliberate: each page's field set is defined and validated at the **controller/Joi-schema level per slug** (see API doc §2), not at the Mongoose level, so adding a new editable field to one page never requires a migration.
 - Index: unique on `slug`.
+- About sections also include editable hero copy, story paragraphs, focus areas, and values. Mission/Vision sections contain only the foundation-approved mission and vision statements. All page writes use strict per-slug Zod validation.
 
 ## 3. Activity
 
@@ -131,10 +136,10 @@ Maps 1:1 to `content/impact.ts`'s `impactStats`, currently consumed by both `Imp
 
 ```js
 {
-  value: { type: String, required: true },   // e.g. "300" — kept as string since CountUp parses it, and some values could gain non-numeric prefixes later
-  suffix: { type: String, default: "" },     // e.g. "+", " Lakh+", "%"
+  value: { type: String, required: true },   // display-ready text, e.g. "300+" or "₹25 Lakh+"
   label: { type: String, required: true },
-  source: { type: String, required: true },  // the verbatim attribution, e.g. "Education Support — Monetary Support"
+  source: { type: String, default: null },   // attribution when verified source is supplied
+  icon: { type: String, default: null },
   order: { type: Number, default: 0 },
   published: { type: Boolean, default: true },
 }
@@ -147,9 +152,13 @@ Maps 1:1 to `content/impact.ts`'s `schemes`, currently consumed by both `WhySupp
 
 ```js
 {
-  name: { type: String, required: true },
-  detail: { type: String, required: true },
-  reach: { type: String, required: true },   // e.g. "60+ individuals" — free text, not a number, matches today's data exactly
+  slug: { type: String, required: true, unique: true },
+  title: { type: String, required: true },
+  description: { type: String, required: true },
+  icon: { type: String, default: null },
+  image: { url: String, filename: String, width: Number, height: Number },
+  benefits: [String],
+  reach: { type: String, default: null },   // verified reach text when supplied
   order: { type: Number, default: 0 },
   published: { type: Boolean, default: true },
 }
@@ -173,124 +182,144 @@ Maps 1:1 to `content/impact.ts`'s `schemes`, currently consumed by both `WhySupp
 - Public API returns only `status: "approved"` documents — this directly continues the existing `testimonials/page.tsx` policy of **never showing unapproved/fabricated quotes**; the current empty state is reused when zero are approved.
 - A `public-submission` flow (if the foundation wants visitors to submit their own story) always lands in `status: "pending"`; it can never auto-publish.
 
-## 7. Donation
+## 7. Donation (implemented)
 
 ```js
 {
   donorName: { type: String, required: true, trim: true },
-  email: { type: String, required: true, trim: true, lowercase: true },
-  phone: { type: String, required: true, trim: true },
-  amount: { type: Number, required: true, min: 1 }, // in INR rupees; stored as integer paise internally is safer — see note
-  amountInPaise: { type: Number, required: true }, // source of truth sent to Razorpay
-  message: { type: String, default: null },
-  consentGiven: { type: Boolean, required: true },
+  donorEmail: { type: String, required: true, lowercase: true, trim: true },
+  donorPhone: { type: String, required: true, trim: true },
+  panNumber: { type: String, uppercase: true, trim: true, select: false }, // optional; explicitly returned only to Super Admin on detail
+  isAnonymous: { type: Boolean, default: false },
+  amount: { type: Number, required: true, min: 1 }, // whole INR rupees
+  currency: { type: String, default: "INR" },
+  category: { type: String, default: null, trim: true }, // category-name snapshot; nullable for historical records
+  purpose: { type: String, default: null },
   status: {
     type: String,
-    enum: ["created", "pending", "paid", "failed", "refunded"],
+    enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded"],
     default: "created",
   },
-  razorpayOrderId: { type: String, index: true },
-  razorpayPaymentId: { type: String, default: null, index: true },
-  razorpayRefundId: { type: String, default: null },        // set only on a refund webhook
+  razorpayOrderId: { type: String, required: true, unique: true },
+  razorpayPaymentId: { type: String }, // unique + sparse
+  receiptNumber: { type: String }, // unique + sparse
   razorpaySignatureVerified: { type: Boolean, default: false },
-  webhookEventIds: { type: [String], default: [] },         // dedup guard, see below
-  statusHistory: {                                           // correction — explicit audit trail
-    type: [{
-      status: String,
-      source: { type: String, enum: ["client-verify", "webhook"] },
-      eventId: String,       // the Razorpay event id that caused this transition, if any
-      at: { type: Date, default: Date.now },
-    }],
-    default: [],
-  },
+  statusHistory: [{
+    status: { type: String, enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded"] },
+    source: { type: String, enum: ["system", "checkout-verify", "razorpay-webhook"] },
+    eventId: String,
+    paymentId: String,
+    note: String,
+    occurredAt: { type: Date, default: Date.now },
+  }],
+  refundHistory: [{
+    refundId: { type: String, required: true },
+    amountInPaise: { type: Number, required: true },
+    eventId: String,
+    occurredAt: { type: Date, default: Date.now },
+  }],
+  refundedAmountInPaise: { type: Number, default: 0 },
   failureReason: { type: String, default: null },
+  adminNote: { type: String, default: null },
+  paidAt: { type: Date, default: null },
+  publicStatusTokenHash: { type: String, select: false }, // unique + sparse; raw token is returned once at order creation
 }
 ```
-- **Dedup strategy**: Razorpay webhooks can be delivered more than once for the same event. Each incoming webhook's unique `event.id` is pushed into `webhookEventIds`; if it's already present, the handler returns `200` without reapplying the state change. This satisfies the brief's "prevent duplicate webhook processing" requirement directly in the schema rather than relying on an external idempotency store.
-- **Status transition rules (correction — made explicit per the review)**:
-  - `created` → set the moment `/donations/initiate` creates the Razorpay order; nothing paid yet.
-  - `created` → `pending`: optional, only if Razorpay reports an intermediate state (e.g. UPI collect-request sent, awaiting the payer's app confirmation) — most card/UPI-instant flows skip this and go straight to `paid`/`failed`.
-  - `created`/`pending` → `paid`: **only** ever set by the `payment.captured` webhook handler, after signature verification. The `/donations/verify` client-callback route is allowed to *read* and show a "payment successful" message to the browser based on its own signature check, but it is documented as **not the write-path of record** — it may optimistically flip the UI, but the authoritative `status` field write happens from the webhook handler. If the webhook arrives first (common), `/verify`'s check is redundant-but-harmless; if `/verify` arrives first, it may set a transient `pending`-like client-confirmed flag but the webhook's `paid` write is what actually unlocks admin-visible "paid" status — this ordering is called out explicitly in the API doc.
-  - `created`/`pending` → `failed`: set by `payment.failed` webhook; `failureReason` populated from the event payload's `error_description`.
-  - `paid` → `refunded`: set **only** by a `refund.processed` (or `payment.refunded`) webhook, never by an admin UI action. `razorpayRefundId` recorded.
-  - **No code path exists, anywhere, for an admin to directly set `status` to `paid` or `refunded` via the admin API** — the `PUT /admin/donations/:id` endpoint (if one exists at all) is restricted to non-financial fields only (e.g. internal notes), enforced by excluding `status`/`razorpay*` fields from that route's accepted body, not just by UI omission. This directly satisfies "never allow an admin to manually mark an unverified donation as paid."
-  - Every transition appends one entry to `statusHistory` — gives the admin Donation-detail view (admin spec §8) a literal timeline instead of just a final status, useful for support disputes ("the donor says they paid but it shows failed").
-- Money is stored in **paise** (`amountInPaise`, integer) as the authoritative value passed to/from Razorpay (which is paise-denominated); `amount` (rupees, for display) is derived/stored alongside for admin-table readability — avoids floating-point rupee math anywhere in the payment path.
-- Indexes: `razorpayOrderId` (lookup during verify step), `razorpayPaymentId`, `(status, createdAt)` for the admin dashboard/export queries.
-- **Donor PII access control (correction — made explicit per the review)**: `donorName`, `email`, `phone`, `message` are only ever returned by `/admin/*` routes (both roles, `editor` and `superadmin` — donations visibility is not superadmin-gated, per the admin-spec permissions table). They are **never** included in any `/public/*` response, never logged in plaintext application logs (log the donation `_id` and status, not the PII fields), and the CSV export endpoint is itself an authenticated admin-only route, not a public link — so an exported CSV is only ever in the hands of someone who already has admin access.
 
-## 8. ContactMessage
+- Money is stored as whole INR rupees; Razorpay order amounts are calculated in paise by multiplying the validated integer amount by 100. Refund amounts are stored in paise.
+- Checkout signature verification can transition `created` to `pending`, but only a verified webhook can transition to `paid`. Captured amount and currency must match the donation. Invalid browser signatures leave the record unchanged.
+- Refund IDs are unique. Partial amounts accumulate idempotently; status is `partially_refunded` until accumulated refunds equal the original amount, then `refunded`.
+- `WebhookEvent` is a separate idempotency ledger keyed by provider and event ID (provider header when available, otherwise SHA-256 of raw body), with `processing`/`processed` state and retry lease handling.
+- `statusHistory` records each financial transition. Admin APIs can only update `adminNote`, never payment fields/status.
+- Public status/receipt lookup uses a high-entropy token whose hash is stored; public responses do not include donor email or phone.
+- New orders require an existing `DonationCategory` and save its name as a snapshot. Renaming/deleting a category does not rewrite historical donation records. Optional PAN is validated at order creation and excluded from normal queries and all non-Super-Admin response paths.
+- Indexes: unique `razorpayOrderId`, unique sparse `razorpayPaymentId`, `receiptNumber`, public token hash and refund IDs; additional `(status, createdAt)` and donor email indexes support admin queries.
+
+## 8. ContactSubmission
 
 ```js
 {
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, trim: true, lowercase: true },
-  phone: { type: String, default: null },
-  subject: { type: String, required: true },
+  phone: { type: String, default: null, trim: true },
+  subject: { type: String, default: null, trim: true },
   message: { type: String, required: true },
-  status: { type: String, enum: ["unread", "read"], default: "unread" },
+  status: { type: String, enum: ["new", "read", "archived"], default: "new" },
 }
 ```
-- Mirrors the exact fields already validated client-side in `components/sections/ContactForm.tsx` (`name, email, phone, subject, message`) — the new backend validation in §9/Contact API reuses the same rules (required name/email/subject/message, optional phone, min-length message) so no UX regression.
+- Public submissions are private after creation and readable only through admin APIs.
 - Index on `(status, createdAt)` for the admin inbox.
 
-## 9. Setting
+## 9. DonationTier
+
+```js
+{
+  amount: { type: Number, required: true, min: 50, max: 500000 }, // whole INR rupees
+  label: { type: String, default: null },
+  order: { type: Number, default: 0 },
+  published: { type: Boolean, default: true },
+}
+```
+
+Only published tiers are returned by the public donation API. Suggested tiers are bounded by the same amount limits as custom donations.
+
+## 10. DonationCategory
+
+```js
+{
+  name: { type: String, required: true, trim: true, maxlength: 100 },
+  normalizedName: { type: String, required: true, select: false }, // lowercase uniqueness key
+}
+```
+
+The normalized name has a unique index to reject case-insensitive duplicates. Categories are editable by admins and deletable only by Super Admin; donations retain the selected category name as a snapshot, so category removal does not alter historical donations.
+
+## 11. WebhookEvent
+
+```js
+{
+  provider: { type: String, required: true },
+  eventId: { type: String, required: true },
+  eventType: { type: String, default: null },
+  status: { type: String, enum: ["processing", "processed"], default: "processing" },
+  processedAt: { type: Date, default: null },
+}
+```
+
+Unique compound index on `(provider, eventId)` provides delivery idempotency; timestamps provide a stale-processing lease for safe retry.
+
+## 12. Setting
 
 Single-document collection (one row) for foundation-wide values currently in `content/site.ts`.
 
 ```js
 {
   key: { type: String, required: true, unique: true, default: "global" },
-  foundationName: String,
-  shortName: String,
-  city: String,
-  state: String,
-  country: String,
-  registrationNo: String,
-  registeredYear: String,
-  servicesSince: String,
-  vision: String,
-  mission: String,
-  description: String,
-  focusAreas: [String],
-  contactPhone: String,
-  contactPhoneHref: String,
-  contactEmail: String,
-  contactAddress: String,
-  contactHours: { type: String, default: null }, // VERIFY: not on live site; stays null until supplied
-  socials: [{ label: String, href: String, icon: String }],
-  logo: { url: String, publicId: String },
-  donation: {
-    externalFormUrl: { type: String, default: null },
-    upiId: { type: String, default: null },        // VERIFY: null until foundation confirms
-    qrImage: { url: String, publicId: String, default: null },
-    bankDetails: {
-      accountName: String, accountNumber: String, ifsc: String, bank: String,
-      default: null,
-    },
-    suggestedTiers: {                               // correction — was hardcoded & duplicated in two components
-      type: [{ amount: String, note: String }],
-      default: [],
-    },
+  contact: {
+    phone: String,
+    phoneHref: String,
+    email: String,
+    address: String,
+    hours: { type: String, default: null }, // VERIFY: not on live site; stays null until supplied
   },
+  socials: [{ label: String, href: String, icon: String }], // HTTPS only
 }
 ```
-- `donation.suggestedTiers` replaces the currently-duplicated `tiers` arrays hand-copied into both `components/sections/DonateCta.tsx` and `app/donate/page.tsx` — one admin-edited source feeding both.
-- Single document enforced by the unique `key: "global"` + controller logic (upsert, never insert a second row).
-- Every field the current audit marked `VERIFY:` (office hours, UPI ID, QR, bank details) is seeded as `null` — the admin UI's existing "pending verification" pattern (already built in `app/donate/page.tsx`) continues to render those sections as "pending" until an admin fills them in, so the honesty posture from the frontend phases is structurally guaranteed, not just a copywriting choice.
+- Contact and HTTPS-only social links are editable. Single document enforced by the unique `key: "global"` and controller upsert.
+- Suggested donation tiers are stored separately in `DonationTier`; donation-specific banking and payment details remain unconfigured until verified.
 
 ---
 
-## 10. Relationships
+## 13. Relationships
 
 This domain has almost no cross-collection relationships — it's a content-management system, not a transactional app with foreign keys. The two real relationships:
 
 - `TeamMember.isPresident` is a soft, application-enforced singleton flag rather than a reference — avoids a fragile `Setting.presidentId` pointer that could dangle if a member is deleted.
-- `Donation` and `ContactMessage` have no relation to `Admin` (donations/messages come from the public, not from admins) — `Admin` only appears via `req.admin` in audit logging (optional future field: `reviewedBy: ObjectId ref Admin` on Testimonial, if the foundation wants to track who approved what).
+- `Donation` and `ContactSubmission` have no relation to `Admin` (donations/submissions come from the public, not from admins) — `Admin` only appears via `req.admin` for authorization.
 
 No model needs `ref`/`populate` for the MVP scope described in the brief.
 
-## 11. Seed Data Plan
+## 14. Seed Data Plan
 
 A one-time `backend/src/scripts/seed.js` (run manually, never automatically on deploy) will:
 1. Read `content/activities.ts`, `content/team.ts`, `content/gallery.ts`, `content/impact.ts` (→ now split across `ImpactStat` and `Scheme`), `content/site.ts` values (copied as plain JS objects, not imported cross-project, since backend and frontend are separate npm packages). Also captures the currently-hardcoded `Hero.tsx`/`WhySupport.tsx`/`DonateCta.tsx` copy into `Page("home").sections` and the duplicated donation tiers into `Setting.donation.suggestedTiers`, so the very first admin login already reflects 100% of today's visible copy — nothing left silently hardcoded.

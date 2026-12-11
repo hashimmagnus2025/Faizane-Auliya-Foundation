@@ -1,6 +1,6 @@
-# FAF REST API Documentation (Proposal)
+# FAF REST API Documentation
 
-Status: proposal only, no routes built yet. Base URL (backend): `{BACKEND_URL}/api`. All responses use a consistent envelope:
+Status: Phases 3–5 are implemented. Donation processing is implemented for Razorpay TEST MODE, but real gateway verification is blocked until test credentials and a webhook secret are configured. Base URL (backend): `{BACKEND_URL}/api`. Admin browser requests use the same-origin Next.js BFF, which forwards the httpOnly session token server-to-server. Mutating BFF requests must include the exact same-site `Origin`. All responses use a consistent envelope:
 
 ```json
 // success
@@ -38,12 +38,13 @@ The original `sameSite=strict` claim was wrong for a Vercel-frontend + Render/Ra
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/public/pages/:slug` | public | Returns one page's `sections`+`seo` (home, about, mission-vision, contact-info, footer) |
+| GET | `/public/pages/:slug` | public | Returns one page's `sections`+`seo` for the fixed page slug enum |
 | GET | `/admin/pages/:slug` | admin | Same, for editing |
-| PUT | `/admin/pages/:slug` | admin | Replace `sections`/`seo` for that slug |
+| PUT | `/admin/pages/:slug` | admin | Update allow-listed `sections` and/or `seo` for that slug |
 
 - `:slug` validated against the fixed enum in the `Page` model — unknown slugs return `404`, not a dynamically-created document, to prevent accidental page sprawl.
-- Per-slug body validation is explicit (e.g. a Joi/Zod schema per slug) rather than accepting arbitrary JSON, so a typo'd field name fails loudly instead of silently not rendering.
+- Per-slug Zod body validation rejects unknown section fields. Editable section sets are Home, About, and Mission/Vision; other route documents carry SEO overrides.
+- Public content fetches use resource cache tags (`activities`, `team`, `gallery`, `settings`, `impact-stats`, `schemes`, `donation-tiers`, `donation-categories`, and `page-<slug>`); successful BFF mutations invalidate the matching tag.
 
 ## 3. Activities
 
@@ -93,6 +94,8 @@ Setting `isPresident: true` on one member unsets it on any other in the same tra
 | DELETE | `/admin/impact-stats/:id` | admin | Delete |
 | PATCH | `/admin/impact-stats/reorder` | admin | Bulk reorder |
 
+`ImpactStat` records include the display `value`, `label`, optional icon, and optional foundation-verified `source`.
+
 ## 5b. Government Schemes (correction — was missing from the first pass)
 
 | Method | Path | Auth | Description |
@@ -104,36 +107,44 @@ Setting `isPresident: true` on one member unsets it on any other in the same tra
 | DELETE | `/admin/schemes/:id` | admin | Delete |
 | PATCH | `/admin/schemes/reorder` | admin | Bulk reorder |
 
+`Scheme` records include a stable slug, title, description, optional image/icon, benefits, and optional verified reach text.
+
 ## 6. Testimonials
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/public/testimonials` | public | **Only `status:"approved"`**, sorted by `order` |
-| POST | `/public/testimonials/submit` | public, rate-limited | Visitor self-submission → always created as `status:"pending"` |
 | GET | `/admin/testimonials` | admin | All statuses |
 | POST | `/admin/testimonials` | admin | Create (admin-authored, default `status:"approved"` or `"pending"` — admin choice) |
 | PUT | `/admin/testimonials/:id` | admin | Edit content |
 | PATCH | `/admin/testimonials/:id/status` | admin | `{ status: "approved" \| "rejected" }` |
 | DELETE | `/admin/testimonials/:id` | admin | Delete |
 
-This is the API-level enforcement of the policy already visible in `app/testimonials/page.tsx`: the public route can never return an unapproved or fabricated quote.
+The public route returns only approved records. Testimonial content is administered through the authenticated CMS; no public testimonial-submission endpoint is currently enabled.
 
 ## 7. Donations
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/donations/initiate` | public, rate-limited | Body: `{ donorName, email, phone, amount, message?, consentGiven }`. Creates `Donation{status:"created"}`, calls Razorpay Orders API, returns `{ orderId, amountInPaise, keyId }` |
-| POST | `/donations/verify` | public | Body: `{ razorpayOrderId, razorpayPaymentId, razorpaySignature }`. Client-side confirmation check only — see §7.1 |
-| POST | `/webhooks/razorpay` | Razorpay only (signature-verified, no cookie auth) | Authoritative status writer — see §7.2 |
-| GET | `/admin/donations` | admin | List, filter by `status`/date range, paginated. PII fields (`donorName`,`email`,`phone`,`message`) included — admin-only, never on a public route |
-| GET | `/admin/donations/:id` | admin | Full transaction detail incl. Razorpay IDs and `statusHistory` timeline |
-| PUT | `/admin/donations/:id` | admin | **Deliberately narrow**: accepts only an internal `note` field. The request body is passed through an allow-list that strips `status`, `razorpayOrderId`, `razorpayPaymentId`, `razorpayRefundId` even if present — there is no code path, anywhere, for an admin to write a financial field |
-| GET | `/admin/donations/export.csv` | admin | CSV export of filtered results |
-| GET | `/admin/donations/summary` | admin | Totals: `{ totalPaid, totalPending, countPaid, countPending, recentN }` — powers the dashboard |
+| POST | `/public/donations/order` | public, rate-limited | `{ donorName, donorEmail, donorPhone, amount, categoryId, panNumber?, purpose?, isAnonymous? }`; category must exist; PAN is optional and validated as `ABCDE1234F`; ₹50–₹500,000, whole rupees. Creates the order server-side and returns order details, TEST MODE key ID and opaque status token. |
+| POST | `/public/donations/verify` | public, rate-limited | Verifies Checkout HMAC-SHA256. Invalid signatures do not change the donation; valid callbacks set pending/signature-verified only, never paid. |
+| POST | `/public/donations/status` | public, rate-limited | `{ statusToken }`; reads only status/receipt fields; donor email and phone are never returned. |
+| GET | `/public/donations/tiers` | public | Published suggested donation tiers. |
+| GET | `/public/donations/categories` | public | Donation categories available to the donation form. |
+| GET | `/admin/donation-categories` | admin | List category records. |
+| POST | `/admin/donation-categories` | admin | Create a category; duplicate names are rejected case-insensitively. |
+| PUT | `/admin/donation-categories/:id` | admin | Rename a category. Existing donations retain the category-name snapshot. |
+| DELETE | `/admin/donation-categories/:id` | superadmin | Remove a category from future donation forms; historical donation snapshots are unchanged. |
+| POST | `/webhooks/razorpay` | Razorpay only (raw-body signature-verified) | Authoritative payment/refund status writer; no session cookie. |
+| GET | `/admin/donations` | admin | Search, status/date filters, pagination, and net-received summary. Donor PII is admin-only. |
+| GET | `/admin/donations/:id` | admin | Full transaction detail incl. category, Razorpay IDs and `statusHistory`; PAN is returned only to Super Admin. |
+| PATCH | `/admin/donations/:id/note` | admin | Updates only an internal note; financial fields/status cannot be written through admin routes. |
+| GET | `/admin/donations/:id/receipt` | admin | Receipt data for paid or partially refunded donations; no unsupported tax claim. |
+| GET | `/admin/donations/export` | superadmin | Filtered CSV export; formula-injection-safe and includes refund totals. |
 
-Server-side validation on `/donations/initiate`: `amount` must be a positive integer rupee value within a sane bound (e.g. ₹10 – ₹10,00,000, configurable), `email` RFC-pattern, `phone` digits-only pattern, `consentGiven` must be `true` — mirrors the brief's required donor fields exactly.
+The backend enforces integer INR amounts from ₹50 to ₹5,00,000, validated donor name/email/phone fields, an existing donation category, optional PAN format, and a finite configured amount range. PAN is excluded from default database selections, donation lists, public status, receipts and CSV exports; only Super Admin detail requests explicitly select it. Razorpay is optional at startup; order creation returns 503 when test credentials are absent. Startup rejects any non-empty `RAZORPAY_KEY_ID` that does not start with `rzp_test_`.
 
-### 7.1 `/donations/verify` — exact role (correction: clarified, not a source of truth)
+### 7.1 Earlier proposal notes (superseded)
 
 This endpoint exists purely to let the browser show an immediate "thank you" screen without waiting for Razorpay's webhook (which can lag by seconds). Its logic:
 1. Recompute `HMAC-SHA256(razorpayOrderId + "|" + razorpayPaymentId, RAZORPAY_KEY_SECRET)` and compare to the submitted `razorpaySignature` (Razorpay's documented checkout-callback verification method).
@@ -141,7 +152,7 @@ This endpoint exists purely to let the browser show an immediate "thank you" scr
 3. **It never sets `status: "paid"` itself.** That write happens exclusively in the webhook handler (§7.2). If the webhook hasn't arrived yet when `/verify` runs, the browser shows "payment received, confirming..." rather than a final "paid" state, and the admin dashboard will show `created`/`pending` until the webhook lands (typically within a few seconds).
 4. On signature mismatch: respond with an error and do **not** touch the Donation document — a forged/tampered callback must never be able to influence stored state at all, not even to flip a cosmetic flag.
 
-### 7.2 `/webhooks/razorpay` — the one place `status` is actually written
+### 7.2 Earlier webhook proposal notes (superseded)
 
 1. **Raw body required**: this route needs the unparsed request body for signature verification, so Express must mount `express.raw({ type: "application/json" })` scoped to this one path, registered *before* the global `express.json()` middleware applies to other routes.
 2. Verify `X-Razorpay-Signature` header against `HMAC-SHA256(rawBody, RAZORPAY_WEBHOOK_SECRET)`. Mismatch → `400`, no state change, logged as a potential spoofing attempt.
@@ -153,48 +164,56 @@ This endpoint exists purely to let the browser show an immediate "thank you" scr
 5. Always respond `200` once the event is durably processed (or recognized as a duplicate) — a non-2xx response makes Razorpay retry, which is correct behavior for genuine transient failures but must not be confused with "reject this payment."
 6. This handler runs with **no cookie/session auth** (Razorpay can't present one) — its only trust boundary is the signature check in step 2. It must never be reachable with a weaker check (e.g. "trust if `Content-Type` looks right") under any circumstance.
 
+### 7.3 Current implemented behavior
+
+- Checkout verification sets a signature-verified flag and `pending`; it never marks a donation paid. Bad signatures return 400 without mutating records.
+- `payment.captured`/`order.paid` are accepted only after amount-in-paise and `INR` currency match the server-created order. Payment IDs and refund IDs are unique.
+- Webhook idempotency uses the `X-Razorpay-Event-Id` header or raw-body SHA-256 fallback and a `WebhookEvent` processing ledger. Completed duplicates return 200; active work returns 503; retryable failures release the processing entry. A processing lease older than two minutes can be reclaimed.
+- Refund events record refund ID/amount history. Partial refunds remain `partially_refunded`; only full accumulated refunds become `refunded`.
+- Public donation status uses an unpredictable token returned at order creation and stores only its SHA-256 hash. Status responses exclude donor email and phone. Receipts contain no tax-exemption or other unsupported legal claims.
+- Live Razorpay keys are rejected by backend startup validation. No test key or webhook secret is configured in the current environment, so gateway end-to-end testing remains blocked.
+
 ## 8. Contact
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/contact` | public, rate-limited | `{ name, email, phone?, subject, message }` → validates, stores `ContactMessage{status:"unread"}`. Returns success only after MongoDB confirms the write. |
-| GET | `/admin/messages` | admin | List, filter by `status`, paginated |
-| GET | `/admin/messages/:id` | admin | Detail |
-| PATCH | `/admin/messages/:id/status` | admin | `{ status: "read" \| "unread" }` |
-| DELETE | `/admin/messages/:id` | admin | Delete |
+| POST | `/public/contact` | public, rate-limited | Validates and stores a contact submission in MongoDB. |
+| GET | `/admin/contact-submissions` | admin | Lists submissions. |
+| GET | `/admin/contact-submissions/:id` | admin | Submission details. |
+| PATCH | `/admin/contact-submissions/:id/status` | admin | Updates submission status. |
+| DELETE | `/admin/contact-submissions/:id` | superadmin | Deletes a submission. |
 
-Validation rules reuse exactly what `ContactForm.tsx` already enforces client-side (required name/email/subject/message, email format, optional phone pattern, message min-length) — server-side re-validation, never trusting the client alone.
+Contact submission fields and status values are enforced by backend Zod validators. The public route returns success only after MongoDB confirms persistence; admin operations require an authenticated role.
 
 ## 9. Media Upload
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/admin/media/upload` | admin | `multipart/form-data`, single or multiple files → uploads to Cloudinary → returns `[{ url, publicId, width, height }]` |
-| DELETE | `/admin/media/:publicId` | admin | Deletes a Cloudinary asset (called when a CMS record referencing it is deleted/replaced) |
+| POST | `/admin/uploads/:module` | admin | `multipart/form-data` field `image`; validated and re-encoded with Sharp; returns URL, filename and dimensions |
+| DELETE | `/admin/uploads/:module/:filename` | admin | Deletes only when no content record references the file; returns `409` while referenced |
 
-- File type allow-list (`image/jpeg, image/png, image/webp`), size limit (e.g. 8MB/file) enforced via `multer` before the Cloudinary call.
-- Upload is a separate step from record create/update so the admin UI can preview before saving (standard pattern); orphaned uploads (uploaded but never attached) are acceptable and can be swept later — not a blocker for MVP.
+- File type allow-list (`image/jpeg, image/png, image/webp`), 5 MB upload limit, pixel-dimension checks, signature sniffing, and Sharp re-encoding are enforced. Upload modules are allow-listed and stored under `backend/uploads`.
+- Reference checks cover the image-bearing CMS models and nested Page sections/SEO metadata before replacement or deletion. Production durability still requires persistent external storage or a persistent volume.
 
 ## 10. Settings
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/public/settings` | public | Non-sensitive subset: name, contact, socials, logo, donation info |
+| GET | `/public/settings` | public | Non-sensitive contact details and social links |
 | GET | `/admin/settings` | admin | Full document |
-| PUT | `/admin/settings` | superadmin only | Update (upsert the single `key:"global"` row) |
+| PUT | `/admin/settings` | admin | Update contact details and HTTPS social links (upsert the single `key:"global"` row) |
 
 ## 11. Dashboard
 
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| GET | `/admin/dashboard` | admin | Aggregate: donation totals (from §7 summary), recent 5 donations, recent 5 unread messages, content counts (activities/team/gallery/testimonials with published vs. total) |
+The admin dashboard is provided by the Next.js admin UI and its resource APIs. Donation totals are included in the `/admin/donations` list response metadata; there is no separate dashboard aggregate endpoint.
 
 ## 12. Cross-cutting Middleware
 
-- **`auth.js`**: verifies JWT cookie, attaches `req.admin`; a second `requireRole("superadmin")` variant for Settings/Admin-management routes.
-- **`rateLimit.js`**: applied to `/auth/login`, `/donations/initiate`, `/contact`, `/public/testimonials/submit`.
-- **`validate.js`**: wraps Joi/Zod schemas per route, returns `400` with field-level messages on failure.
+- **`auth.js`**: verifies the BFF-forwarded JWT bearer token, attaches `req.admin`; role gates protect superadmin-only actions.
+- **Rate limiting**: global API rate limiting plus route-specific limits on authentication, donations and public submissions.
+- **`validate.js`**: applies Zod schemas per route and returns `400` on invalid input.
 - **`errorHandler.js`**: single final error middleware, never leaks stack traces in production responses, logs server-side.
-- **CORS**: `origin: process.env.CORS_ORIGIN` (the deployed frontend URL only), `credentials: true` (required for the httpOnly auth cookie to be sent cross-origin).
+- **CORS**: exact `FRONTEND_URL` origin and `credentials: false`; admin auth is server-to-server through the Next.js BFF.
+- **CSRF**: mutating admin BFF requests require an exact `Origin` match to the frontend request origin.
 - **Security headers**: `helmet()` on the Express app.
-- **Input sanitization**: `express-mongo-sanitize` (or equivalent) to strip Mongo operator injection (`$gt`, etc.) from any user-controlled input before it reaches Mongoose queries.
+- **Input validation**: strict request schemas and allow-listed resource paths; no client-supplied Mongo filters are passed through to Mongoose.

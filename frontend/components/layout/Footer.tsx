@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { GirihTexture } from "@/components/brand/GirihTexture";
-import { foundation, contact, socials, navLinks } from "@/content/site";
-import { activities } from "@/content/activities";
+import { foundation, navLinks } from "@/content/site";
+import { getActivities, getContactSettings } from "@/lib/content-api";
 
 const socialIcons: Record<string, LucideIcon> = {
   facebook: Facebook,
@@ -21,7 +21,8 @@ const socialIcons: Record<string, LucideIcon> = {
   instagram: Instagram,
 };
 
-export function Footer() {
+export async function Footer() {
+  const [contactInfo, activities] = await Promise.all([getContactSettings(), getActivities()]);
   const year = new Date().getFullYear();
   return (
     <footer className="relative overflow-hidden bg-green-800 text-ivory">
@@ -81,21 +82,21 @@ export function Footer() {
               Reach Us
             </h3>
             <address className="flex flex-col gap-3 not-italic text-body-sm text-green-100">
-              <span className="flex gap-3">
+              {contactInfo.address ? <span className="flex gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold-400" strokeWidth={1.75} />
-                {contact.address}
-              </span>
-              <a href={contact.phoneHref} className="flex items-center gap-3 hover:text-ivory">
+                {contactInfo.address}
+              </span> : null}
+              {contactInfo.phone ? <a href={contactInfo.phoneHref || undefined} className="flex items-center gap-3 hover:text-ivory">
                 <Phone className="h-4 w-4 shrink-0 text-gold-400" strokeWidth={1.75} />
-                {contact.phone}
-              </a>
-              <a href={`mailto:${contact.email}`} className="flex items-center gap-3 hover:text-ivory">
+                {contactInfo.phone}
+              </a> : null}
+              {contactInfo.email ? <a href={`mailto:${contactInfo.email}`} className="flex items-center gap-3 hover:text-ivory">
                 <Mail className="h-4 w-4 shrink-0 text-gold-400" strokeWidth={1.75} />
-                {contact.email}
-              </a>
+                {contactInfo.email}
+              </a> : null}
             </address>
             <div className="flex gap-2 pt-1">
-              {socials.map((s) => {
+              {contactInfo.socials.map((s) => {
                 const Icon = socialIcons[s.icon];
                 return (
                   <a
