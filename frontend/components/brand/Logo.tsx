@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 /**
  * FAF logo — the foundation's real, original artwork.
@@ -17,16 +16,22 @@ const LOGO_H = 810;
 export function Logo({
   variant = "default",
   className = "",
+  src,
+  alt,
 }: {
   variant?: "default" | "light";
   className?: string;
+  /** Overrides the default artwork — set from General Settings when an admin has uploaded a custom logo. */
+  src?: string | null;
+  alt?: string;
 }) {
   const isLight = variant === "light";
 
   const image = (
-    <Image
-      src={LOGO_SRC}
-      alt="Faizane Auliya Foundation logo"
+    // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded logos are remote and not in next.config's image domains
+    <img
+      src={src || LOGO_SRC}
+      alt={alt || "Faizane Auliya Foundation logo"}
       width={LOGO_W}
       height={LOGO_H}
       className={isLight ? "h-14 w-auto" : "h-20 w-auto"}

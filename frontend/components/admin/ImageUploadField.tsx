@@ -25,7 +25,7 @@ export function ImageUploadField({
   value,
   onChange,
 }: {
-  module: "team" | "gallery" | "activities" | "pages" | "testimonials" | "schemes";
+  module: "team" | "gallery" | "activities" | "pages" | "testimonials" | "schemes" | "settings";
   label: string;
   value: UploadedImage | null;
   onChange: (image: UploadedImage | null) => void;

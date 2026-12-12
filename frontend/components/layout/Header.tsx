@@ -9,7 +9,13 @@ import { ButtonLink } from "@/components/ui/Button";
 import { navLinks } from "@/content/site";
 import { MobileMenu } from "./MobileMenu";
 
-export function Header() {
+export function Header({
+  logoUrl,
+  companyName,
+}: {
+  logoUrl?: string | null;
+  companyName?: string;
+}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,7 +41,7 @@ export function Header() {
         className={`mx-auto flex max-w-wide items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 2xl:px-16 transition-all duration-base ${scrolled ? "h-24" : "h-24"
           }`}
       >
-        <Logo />
+        <Logo src={logoUrl} alt={companyName ? `${companyName} logo` : undefined} />
 
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-7">

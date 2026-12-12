@@ -9,7 +9,6 @@ import {
   HeartHandshake,
   Users,
   Images,
-  Phone,
   MessageSquareQuote,
   HandCoins,
   Mail,
@@ -20,6 +19,7 @@ import {
   Search,
   CircleDollarSign,
   Tags,
+  Settings,
 } from "lucide-react";
 
 const navItems = [
@@ -38,7 +38,7 @@ const navItems = [
   { label: "Donation Tiers", href: "/admin/donation-tiers", icon: CircleDollarSign, available: true },
   { label: "Donation Categories", href: "/admin/donation-categories", icon: Tags, available: true },
   { label: "Messages", href: "/admin/messages", icon: Mail, available: true },
-  { label: "Contact Info", href: "/admin/pages/contact-info", icon: Phone, available: true },
+  { label: "General Settings", href: "/admin/pages/contact-info", icon: Settings, available: true },
   { label: "Admin Users", href: "/admin/admins", icon: ShieldCheck, available: true },
 ] as const;
 

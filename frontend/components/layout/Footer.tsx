@@ -12,7 +12,7 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { GirihTexture } from "@/components/brand/GirihTexture";
 import { foundation, navLinks } from "@/content/site";
-import { getActivities, getContactSettings } from "@/lib/content-api";
+import { getActivities, getContactSettings, getGeneralSettings } from "@/lib/content-api";
 
 const socialIcons: Record<string, LucideIcon> = {
   facebook: Facebook,
@@ -22,7 +22,11 @@ const socialIcons: Record<string, LucideIcon> = {
 };
 
 export async function Footer() {
-  const [contactInfo, activities] = await Promise.all([getContactSettings(), getActivities()]);
+  const [contactInfo, activities, general] = await Promise.all([
+    getContactSettings(),
+    getActivities(),
+    getGeneralSettings(),
+  ]);
   const year = new Date().getFullYear();
   return (
     <footer className="relative overflow-hidden bg-green-800 text-ivory">
@@ -35,7 +39,7 @@ export async function Footer() {
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           {/* Brand */}
           <div className="flex flex-col gap-5">
-            <Logo variant="light" />
+            <Logo variant="light" src={general.logoUrl} alt={`${general.companyName} logo`} />
             <p className="max-w-xs text-body-sm text-green-100">
               {foundation.description}
             </p>
@@ -117,7 +121,7 @@ export async function Footer() {
 
         <div className="mt-14 flex flex-col gap-2 border-t border-green-600 pt-6 text-caption text-green-100 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {year} {foundation.name}. All rights reserved.
+            © {year} {general.companyName}. All rights reserved.
           </p>
           <p className="text-green-100/70">
             {foundation.city}, {foundation.state} · Reg. {foundation.registrationNo}

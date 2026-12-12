@@ -183,6 +183,24 @@ export async function getContactSettings(): Promise<ContactContent> {
 }
 
 // ---------------------------------------------------------------------------
+// General settings (logo, company name)
+// ---------------------------------------------------------------------------
+export type GeneralSettingsContent = {
+  companyName: string;
+  logoUrl: string | null;
+};
+
+export async function getGeneralSettings(): Promise<GeneralSettingsContent> {
+  const data = await safeGet<{
+    general: { companyName: string | null; logo?: { url: string } | null } | null;
+  }>("/api/public/settings", ["settings"]);
+  return {
+    companyName: data?.general?.companyName || foundation.name,
+    logoUrl: assetUrl(data?.general?.logo?.url) ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Home page
 // ---------------------------------------------------------------------------
 export type HomePageContent = {

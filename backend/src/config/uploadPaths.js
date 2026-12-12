@@ -4,10 +4,16 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** backend/uploads — one level above src/config/. Never committed (see .gitignore). */
-export const UPLOADS_ROOT = path.join(__dirname, "..", "..", "uploads");
+/**
+ * backend/uploads — one level above src/config/. Never committed (see .gitignore).
+ * On Vercel the project directory is read-only; only /tmp is writable, and it
+ * is wiped between invocations/deploys, so uploaded files do not persist there.
+ * This keeps the app from crashing on write attempts in that environment —
+ * see FAF deployment notes for the real fix (external object storage).
+ */
+export const UPLOADS_ROOT = process.env.VERCEL ? "/tmp/uploads" : path.join(__dirname, "..", "..", "uploads");
 
-export const UPLOAD_MODULES = ["team", "gallery", "activities", "pages", "testimonials", "schemes"];
+export const UPLOAD_MODULES = ["team", "gallery", "activities", "pages", "testimonials", "schemes", "settings"];
 
 export function moduleDir(moduleName) {
   if (!UPLOAD_MODULES.includes(moduleName)) {

@@ -2,7 +2,7 @@ import { foundation, siteUrl } from "@/content/site";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { getContactSettings } from "@/lib/content-api";
+import { getContactSettings, getGeneralSettings } from "@/lib/content-api";
 import { serializeJsonLd } from "@/lib/json-ld";
 
 /**
@@ -14,14 +14,14 @@ import { serializeJsonLd } from "@/lib/json-ld";
  * rendering (same as before this route group existed).
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const contact = await getContactSettings();
+  const [contact, general] = await Promise.all([getContactSettings(), getGeneralSettings()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "NGO",
         "@id": `${siteUrl}/#organization`,
-        name: foundation.name,
+        name: general.companyName,
         alternateName: foundation.shortName,
         url: siteUrl,
         foundingDate: foundation.registeredYear,
@@ -47,7 +47,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         "@type": "WebSite",
         "@id": `${siteUrl}/#website`,
         url: siteUrl,
-        name: foundation.name,
+        name: general.companyName,
         inLanguage: "en-IN",
         publisher: { "@id": `${siteUrl}/#organization` },
       },
@@ -58,7 +58,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <AnnouncementBar />
-      <Header />
+      <Header logoUrl={general.logoUrl} companyName={general.companyName} />
       <main id="main" className="overflow-x-clip">
         {children}
       </main>

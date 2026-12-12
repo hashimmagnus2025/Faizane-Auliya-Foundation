@@ -4,6 +4,7 @@ import { Gallery } from "../models/Gallery.js";
 import { Page } from "../models/Page.js";
 import { Testimonial } from "../models/Testimonial.js";
 import { Scheme } from "../models/Scheme.js";
+import { Setting } from "../models/Setting.js";
 import { buildUploadUrl, deleteFileSafely } from "./upload.service.js";
 
 const matchesImage = (image, filename, expectedUrl) =>
@@ -26,13 +27,14 @@ function containsImage(value, filename, expectedUrl) {
 /** Search every model that can persist an uploaded-image reference. */
 export async function isImageReferenced(moduleName, filename) {
   const expectedUrl = buildUploadUrl(moduleName, filename);
-  const [activities, team, gallery, testimonials, schemes, pages] = await Promise.all([
+  const [activities, team, gallery, testimonials, schemes, pages, settings] = await Promise.all([
     Activity.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
     TeamMember.find(imageReferenceQuery("photo", filename, expectedUrl)).select("photo").lean(),
     Gallery.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
     Testimonial.find(imageReferenceQuery("photo", filename, expectedUrl)).select("photo").lean(),
     Scheme.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
     Page.find({}).select("sections seo.ogImage").lean(),
+    Setting.find(imageReferenceQuery("general.logo", filename, expectedUrl)).select("general.logo").lean(),
   ]);
 
   return (
@@ -45,7 +47,8 @@ export async function isImageReferenced(moduleName, filename) {
       (doc) =>
         containsImage(doc.sections, filename, expectedUrl) ||
         matchesImage(doc.seo?.ogImage, filename, expectedUrl),
-    )
+    ) ||
+    settings.some((doc) => matchesImage(doc.general?.logo, filename, expectedUrl))
   );
 }
 

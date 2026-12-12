@@ -139,4 +139,13 @@ export const settingsUpdateSchema = z.object({
       icon: z.enum(["facebook", "youtube", "linkedin", "instagram"]),
     }).strict(),
   ).max(8).optional(),
+  general: z.object({
+    companyName: z.string().max(200).nullable().optional(),
+    logo: imageSchema,
+  }).strict().optional(),
+  whatsapp: z.object({
+    apiUrl: z.string().max(500).nullable().optional(),
+    apiKey: z.string().max(200).nullable().optional(),
+    enabled: z.boolean().optional(),
+  }).strict().optional(),
 });

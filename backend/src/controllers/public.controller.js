@@ -32,7 +32,11 @@ export async function getSettings(req, res) {
   const setting = await Setting.findOne({ key: "global" });
   res.status(200).json({
     success: true,
-    data: { contact: setting?.contact ?? null, socials: setting?.socials ?? null },
+    data: {
+      contact: setting?.contact ?? null,
+      socials: setting?.socials ?? null,
+      general: setting?.general ?? null,
+    },
   });
 }
 

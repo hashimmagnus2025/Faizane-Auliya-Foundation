@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ImageUploadField, type UploadedImage } from "@/components/admin/ImageUploadField";
 import { socials as verifiedSocials } from "@/content/site";
 
 type SocialLink = { label: string; href: string; icon: string };
@@ -14,10 +15,27 @@ type FormState = {
   address: string;
   hours: string;
   socials: SocialLink[];
+  companyName: string;
+  logo: UploadedImage | null;
+  whatsappApiUrl: string;
+  whatsappApiKey: string;
+  whatsappEnabled: boolean;
 };
 
 const DEFAULT_SOCIALS = verifiedSocials.map((item) => ({ ...item }));
-const EMPTY: FormState = { phone: "", phoneHref: "", email: "", address: "", hours: "", socials: DEFAULT_SOCIALS };
+const EMPTY: FormState = {
+  phone: "",
+  phoneHref: "",
+  email: "",
+  address: "",
+  hours: "",
+  socials: DEFAULT_SOCIALS,
+  companyName: "",
+  logo: null,
+  whatsappApiUrl: "",
+  whatsappApiKey: "",
+  whatsappEnabled: false,
+};
 
 export function ContactInfoManager() {
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -32,6 +50,8 @@ export function ContactInfoManager() {
         const res = await fetch("/api/admin/settings");
         const body = await res.json();
         const c = body?.data?.contact ?? {};
+        const g = body?.data?.general ?? {};
+        const w = body?.data?.whatsapp ?? {};
         setForm({
           phone: c.phone ?? "",
           phoneHref: c.phoneHref ?? "",
@@ -39,6 +59,11 @@ export function ContactInfoManager() {
           address: c.address ?? "",
           hours: c.hours ?? "",
           socials: body?.data?.socials ?? DEFAULT_SOCIALS,
+          companyName: g.companyName ?? "",
+          logo: g.logo?.url ? { url: g.logo.url, filename: g.logo.filename } : null,
+          whatsappApiUrl: w.apiUrl ?? "",
+          whatsappApiKey: w.apiKey ?? "",
+          whatsappEnabled: w.enabled ?? false,
         });
       } catch {
         setError("Failed to load current settings.");
@@ -68,6 +93,15 @@ export function ContactInfoManager() {
           socials: form.socials
             .filter((social) => social.label.trim() && social.href.trim())
             .map((social) => ({ ...social, label: social.label.trim(), href: social.href.trim() })),
+          general: {
+            companyName: form.companyName || null,
+            logo: form.logo,
+          },
+          whatsapp: {
+            apiUrl: form.whatsappApiUrl || null,
+            apiKey: form.whatsappApiKey || null,
+            enabled: form.whatsappEnabled,
+          },
         }),
       });
       const body = await res.json();
@@ -92,17 +126,35 @@ export function ContactInfoManager() {
   return (
     <form onSubmit={onSave} className="flex max-w-xl flex-col gap-6 pb-16">
       <div>
-        <h1 className="font-display text-h2 text-green-900">Contact Information</h1>
+        <h1 className="font-display text-h2 text-green-900">General Settings</h1>
         <p className="mt-1 text-body-sm text-neutral-600">
-          Shown on the Contact page. Leave Office Hours blank until the foundation confirms them — it will display
-          as &ldquo;to be confirmed&rdquo; rather than a guess.
+          Site identity, contact details, and WhatsApp notifications.
         </p>
       </div>
 
       {error ? <div className="rounded-md border border-error/30 bg-error/5 p-3 text-body-sm text-error">{error}</div> : null}
-      {success ? <div className="rounded-md border border-green-200 bg-green-50 p-3 text-body-sm text-green-800">Saved. The public page will reflect this immediately.</div> : null}
+      {success ? <div className="rounded-md border border-green-200 bg-green-50 p-3 text-body-sm text-green-800">Saved. The public site will reflect this immediately.</div> : null}
+
+      <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-6">
+        <div>
+          <h2 className="font-display text-h4 text-green-900">Branding</h2>
+          <p className="mt-1 text-body-sm text-neutral-600">Shown in the site header, footer, and structured data.</p>
+        </div>
+        <ImageUploadField module="settings" label="Logo" value={form.logo} onChange={(logo) => setForm({ ...form, logo })} />
+        <div className="flex flex-col gap-1.5">
+          <label className="text-label uppercase text-neutral-600">Company name</label>
+          <input className={inputCls} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="Faizane Auliya Foundation" />
+        </div>
+      </section>
 
       <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-6">
+        <div>
+          <h2 className="font-display text-h4 text-green-900">Contact information</h2>
+          <p className="mt-1 text-body-sm text-neutral-600">
+            Shown on the Contact page. Leave Office Hours blank until the foundation confirms them — it will display
+            as &ldquo;to be confirmed&rdquo; rather than a guess.
+          </p>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-label uppercase text-neutral-600">Phone (display)</label>
           <input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="098818 62777" />
@@ -151,6 +203,34 @@ export function ContactInfoManager() {
           <Plus className="h-4 w-4" />
           Add social link
         </Button>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-h4 text-green-900">WhatsApp notifications</h2>
+            <p className="mt-1 text-body-sm text-neutral-600">
+              When off, no WhatsApp messages are sent regardless of the API key/URL below.
+            </p>
+          </div>
+          <label className="inline-flex shrink-0 cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={form.whatsappEnabled}
+              onChange={(e) => setForm({ ...form, whatsappEnabled: e.target.checked })}
+              className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-neutral-300 transition-colors checked:bg-green-700 relative before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
+            />
+            <span className="text-body-sm font-medium text-charcoal">{form.whatsappEnabled ? "On" : "Off"}</span>
+          </label>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-label uppercase text-neutral-600">API URL</label>
+          <input className={inputCls} value={form.whatsappApiUrl} onChange={(e) => setForm({ ...form, whatsappApiUrl: e.target.value })} placeholder="http://whatsappnew.bestsms.co.in/wapp/v2/api/send" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-label uppercase text-neutral-600">API key</label>
+          <input className={inputCls} value={form.whatsappApiKey} onChange={(e) => setForm({ ...form, whatsappApiKey: e.target.value })} placeholder="fa6dfd2e20c240a29752e9ccc124e6ff" />
+        </div>
       </section>
 
       <div className="flex justify-end">

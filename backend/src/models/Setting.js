@@ -28,6 +28,18 @@ const settingSchema = new Schema(
       hours: { type: String, default: null },
     },
     socials: { type: [socialSchema], default: null },
+    general: {
+      companyName: { type: String, default: null },
+      logo: {
+        url: { type: String, default: null },
+        filename: { type: String, default: null },
+      },
+    },
+    whatsapp: {
+      apiUrl: { type: String, default: null },
+      apiKey: { type: String, default: null },
+      enabled: { type: Boolean, default: false },
+    },
   },
   { timestamps: true },
 );
