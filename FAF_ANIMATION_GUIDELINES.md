@@ -3,7 +3,7 @@
 
 **Phase:** 01 · **Date:** 2026-12-10 · Documentation only.
 
-**Guiding principle:** *motion with restraint.* Animation serves storytelling, hierarchy, and feedback — never spectacle. The site should feel calm, confident, and premium. If in doubt, less.
+**Guiding principle:** *motion with restraint.* Animation serves storytelling, hierarchy, and feedback — never spectacle. The site should f.eel calm, confident, and premium. If in doubt, less.
 
 ---
 

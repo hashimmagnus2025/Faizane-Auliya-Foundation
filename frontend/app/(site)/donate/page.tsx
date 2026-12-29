@@ -21,7 +21,6 @@ import { donation } from "@/content/site";
 import {
   getContactSettings,
   getDonationCategories,
-  getDonationTiers,
   getHomePageContent,
 } from "@/lib/content-api";
 
@@ -42,8 +41,7 @@ const trust = [
 ];
 
 export default async function DonatePage() {
-  const [donationTiers, donationCategories, contactInfo, home] = await Promise.all([
-    getDonationTiers(),
+  const [donationCategories, contactInfo, home] = await Promise.all([
     getDonationCategories(),
     getContactSettings(),
     getHomePageContent(),
@@ -61,10 +59,10 @@ export default async function DonatePage() {
           <Reveal>
             <div className="rounded-xl border border-green-600 bg-green-800/60 p-6">
               <p className="text-caption uppercase tracking-[0.16em] text-gold-400">
-                Donate securely
+                Donate now
               </p>
               <p className="mt-3 text-body text-green-100">
-                Donate directly on this page — securely processed by Razorpay.
+                Record your donation here, or transfer directly using our bank details.
               </p>
               <ButtonLink href="#donate-form" variant="gold" size="lg" className="mt-5 w-full">
                 <HandHeart className="h-5 w-5" strokeWidth={1.75} />
@@ -75,16 +73,52 @@ export default async function DonatePage() {
         }
       />
 
-      {/* Razorpay checkout */}
+      {/* Donation form + bank transfer, side by side */}
       <Section id="donate-form" tone="canvas">
         <Container>
           <SectionHeading
-            overline="Give securely, right here"
+            overline="Give to our cause"
             title="Make a donation"
-            intro="Choose a suggested amount or enter your own. Your payment is processed by Razorpay and confirmed by our server before it's recorded as received."
+            intro="Choose a suggested amount or enter your own, and share your details. Our team will follow up with you to confirm your donation."
           />
-          <div className="mx-auto mt-10 max-w-xl rounded-xl border border-neutral-200 bg-ivory p-7 shadow-sm md:p-10">
-            <DonationForm tiers={donationTiers} categories={donationCategories} />
+          <div className="mt-10 grid gap-8 lg:grid-cols-2 lg:items-start">
+            <div className="rounded-xl border border-neutral-200 bg-ivory p-7 shadow-sm md:p-10">
+              <DonationForm categories={donationCategories} />
+            </div>
+
+            <div className="flex h-full flex-col gap-4 rounded-xl border border-neutral-200 bg-ivory p-7 shadow-sm md:p-10">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-green-700 text-gold-400">
+                <Landmark className="h-6 w-6" strokeWidth={1.75} />
+              </span>
+              <h3 className="font-display text-h4 text-green-900">
+                Bank transfer
+              </h3>
+              <p className="text-body-sm text-neutral-600">
+                Bank details are displayed for reference only. Transfers are
+                not processed or automatically confirmed on this page.
+              </p>
+              <dl className="flex flex-1 flex-col gap-2 text-body-sm">
+                {[
+                  ["Account name", donation.bankDetails.accountName],
+                  ["Account number", donation.bankDetails.accountNumber],
+                  ["IFSC", donation.bankDetails.ifsc],
+                  ["Bank", donation.bankDetails.bank],
+                ].map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex items-center justify-between gap-3 border-b border-neutral-200 py-2 last:border-0"
+                  >
+                    <div className="min-w-0">
+                      <dt className="text-caption uppercase tracking-[0.1em] text-neutral-500">
+                        {k}
+                      </dt>
+                      <dd className="truncate text-charcoal">{v}</dd>
+                    </div>
+                    <CopyButton value={v} label="Copy" />
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </Container>
       </Section>
@@ -100,7 +134,7 @@ export default async function DonatePage() {
           <div className="mt-12 grid gap-5 lg:grid-cols-3">
             {home.donateCtaExamples.map((t, i) => (
               <Reveal key={t.amount} delay={i * 0.08}>
-                <div className="flex h-full flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-100 p-8">
+                <div className="faf-card-hover flex h-full flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-100 p-8 hover:border-gold-300 hover:bg-ivory">
                   <span className="font-display text-h2 text-green-800">
                     {t.amount}
                   </span>
@@ -109,56 +143,6 @@ export default async function DonatePage() {
                 </div>
               </Reveal>
             ))}
-          </div>
-        </Container>
-      </Section>
-
-      {/* Ways to give */}
-      <Section tone="surface">
-        <Container>
-          <SectionHeading
-            overline="Reference only"
-            title="Bank transfer details"
-          />
-          <div className="mx-auto mt-12 max-w-xl">
-            {/* Bank transfer details are informational only. */}
-            <Reveal delay={0.16}>
-              <div className="flex h-full flex-col gap-4 rounded-xl border border-neutral-200 bg-ivory p-8 shadow-sm">
-                <span
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-green-700 text-gold-400"
-                >
-                  <Landmark className="h-6 w-6" strokeWidth={1.75} />
-                </span>
-                <h3 className="font-display text-h4 text-green-900">
-                  Bank transfer
-                </h3>
-                <p className="text-body-sm text-neutral-600">
-                  Bank details are displayed for reference only. Transfers are
-                  not processed or automatically confirmed on this page.
-                </p>
-                <dl className="flex flex-1 flex-col gap-2 text-body-sm">
-                  {[
-                    ["Account name", donation.bankDetails.accountName],
-                    ["Account number", donation.bankDetails.accountNumber],
-                    ["IFSC", donation.bankDetails.ifsc],
-                    ["Bank", donation.bankDetails.bank],
-                  ].map(([k, v]) => (
-                    <div
-                      key={k}
-                      className="flex items-center justify-between gap-3 border-b border-neutral-200 py-2 last:border-0"
-                    >
-                      <div className="min-w-0">
-                        <dt className="text-caption uppercase tracking-[0.1em] text-neutral-500">
-                          {k}
-                        </dt>
-                        <dd className="truncate text-charcoal">{v}</dd>
-                      </div>
-                      <CopyButton value={v} label="Copy" />
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </Reveal>
           </div>
         </Container>
       </Section>

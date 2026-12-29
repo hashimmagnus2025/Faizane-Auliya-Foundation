@@ -57,11 +57,20 @@ export const socials = [
   },
 ] as const;
 
-/** Primary navigation — mirrors the approved 8-page structure. */
+/** Primary navigation — mirrors the approved page structure. "Fundraise"
+ * is a dropdown grouping fundraising-related pages. */
 export const navLinks = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
   { label: "Our Activities", href: "/activities" },
+  {
+    label: "Fundraise",
+    href: "/causes",
+    children: [
+      { label: "Our Causes", href: "/causes" },
+      { label: "Press Release", href: "/press-release" },
+    ],
+  },
   { label: "Our Team", href: "/team" },
   { label: "Gallery", href: "/gallery" },
   { label: "Donate", href: "/donate" },

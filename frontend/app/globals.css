@@ -87,13 +87,15 @@
 /* Scroll reveal — progressive enhancement.
    Default (no-JS / SSR): fully visible, never blocked.
    With JS (`.js` on <html>): start hidden, reveal via `.is-in` (added by the
-   Reveal component's IntersectionObserver). Only transform/opacity animate. */
+   Reveal component's IntersectionObserver). Only transform/opacity animate.
+   A slight scale is layered onto the existing rise so content settles into
+   place rather than just sliding — kept subtle (2%) to stay tasteful. */
 .js .faf-reveal {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(22px) scale(0.98);
   transition:
-    opacity 0.55s var(--ease-emphasis),
-    transform 0.55s var(--ease-emphasis);
+    opacity 0.6s var(--ease-emphasis),
+    transform 0.6s var(--ease-emphasis);
 }
 .js .faf-reveal.is-in {
   opacity: 1;
@@ -104,6 +106,21 @@
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* Shared card hover lift — a small rise + deepened shadow + gold-tinted
+   border, for any card-like block (article/a/div) across the site. Applied
+   alongside each card's own existing hover rules (background tints, icon
+   color shifts, etc.) rather than replacing them. */
+.faf-card-hover {
+  transition:
+    transform 0.32s var(--ease-standard),
+    box-shadow 0.32s var(--ease-standard),
+    border-color 0.32s var(--ease-standard);
+}
+.faf-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -20px rgba(8, 30, 25, 0.28);
 }
 
 /* Subtle route-entrance transition. Pure CSS so it is safe without JS
@@ -152,6 +169,43 @@
 }
 .hero-media-in {
   animation: faf-media-in 0.8s var(--ease-emphasis) both;
+}
+
+/* Splash loader — logo scales in from slightly small + blurred, settles to
+   full size; the company name trails in just after. Pure CSS so it starts
+   the instant the loader mounts, no JS timing dependency. */
+@keyframes faf-splash-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(6px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.animate-splash-logo {
+  animation: faf-splash-logo 0.65s var(--ease-emphasis) both;
+}
+@keyframes faf-splash-text {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-splash-text {
+  animation: faf-splash-text 0.45s var(--ease-standard) 0.25s both;
 }
 
 @media print {

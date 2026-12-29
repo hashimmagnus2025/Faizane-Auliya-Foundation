@@ -11,7 +11,7 @@ type Donation = {
   donorPhone: string;
   isAnonymous: boolean;
   amount: number;
-  status: "created" | "pending" | "paid" | "failed" | "partially_refunded" | "refunded";
+  status: "created" | "pending" | "paid" | "failed" | "partially_refunded" | "refunded" | "pledged";
   receiptNumber: string | null;
   razorpayPaymentId: string | null;
   razorpayOrderId: string;
@@ -39,6 +39,7 @@ const STATUS_STYLES: Record<Donation["status"], string> = {
   failed: "bg-error/10 text-error",
   partially_refunded: "bg-orange-50 text-orange-700",
   refunded: "bg-blue-50 text-blue-700",
+  pledged: "bg-gold-50 text-gold-700",
 };
 
 export function DonationsManager({ isSuperadmin }: { isSuperadmin: boolean }) {
@@ -146,7 +147,7 @@ export function DonationsManager({ isSuperadmin }: { isSuperadmin: boolean }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-h2 text-green-900">Donations</h1>
-        <p className="mt-1 text-body-sm text-neutral-600">All donation attempts, verified server-side via Razorpay.</p>
+        <p className="mt-1 text-body-sm text-neutral-600">All donation pledges submitted via the public donation form.</p>
       </div>
 
       {meta ? (
@@ -169,6 +170,7 @@ export function DonationsManager({ isSuperadmin }: { isSuperadmin: boolean }) {
           className="rounded-sm border border-neutral-200 px-3 py-2 text-body-sm"
         >
           <option value="">All statuses</option>
+          <option value="pledged">Pledged</option>
           <option value="paid">Paid</option>
           <option value="created">Created</option>
           <option value="pending">Pending</option>

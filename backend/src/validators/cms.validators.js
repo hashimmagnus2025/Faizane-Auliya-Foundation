@@ -30,6 +30,21 @@ export const impactStatCreateSchema = z.object({
 });
 export const impactStatUpdateSchema = impactStatCreateSchema.partial();
 
+export const pressReleaseCreateSchema = z.object({
+  slug: z
+    .string()
+    .min(1, "Slug is required.")
+    .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers and hyphens."),
+  title: z.string().min(1, "Title is required."),
+  excerpt: z.string().min(1, "Excerpt is required."),
+  body: z.string().nullable().optional(),
+  date: z.coerce.date(),
+  image: imageSchema,
+  order: z.number().int().optional(),
+  published: z.boolean().optional(),
+});
+export const pressReleaseUpdateSchema = pressReleaseCreateSchema.partial();
+
 export const schemeCreateSchema = z.object({
   slug: z
     .string()

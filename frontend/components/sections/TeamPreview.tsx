@@ -41,10 +41,10 @@ export async function TeamPreview() {
         <div className="mt-12 grid gap-6 lg:grid-cols-12">
           {/* Featured: President */}
           <Reveal className="lg:col-span-5">
-            <article className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm sm:flex-row lg:flex-col">
+            <article className="faf-card-hover flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm hover:border-gold-200 sm:flex-row lg:flex-col">
               <MediaFrame
                 alt={`Portrait of ${president.name}, ${president.role}`}
-                label="Portrait to be supplied"
+                variant="person"
                 tone="green"
                 rounded="md"
                 className="aspect-[4/5] w-full sm:w-2/5 lg:aspect-[16/11] lg:w-full"
@@ -67,10 +67,10 @@ export async function TeamPreview() {
           <div className="grid gap-6 sm:grid-cols-3 lg:col-span-7">
             {preview.map((m, i) => (
               <Reveal key={m.name} delay={i * 0.06}>
-                <article className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm">
+                <article className="faf-card-hover flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm hover:border-gold-200">
                   <MediaFrame
                     alt={`Portrait of ${m.name}, ${m.role}`}
-                    label="Portrait to be supplied"
+                    variant="person"
                     tone="ivory"
                     rounded="md"
                     className="aspect-[4/5] w-full"

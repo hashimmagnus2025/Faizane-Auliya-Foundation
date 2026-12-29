@@ -6,6 +6,7 @@ node_modules/
 out/
 build/
 *.pem
+.env*
 !.env.example
 !**/.env.example
 .DS_Store
@@ -16,4 +17,4 @@ build/
 uploads/
 next-env.d.ts
 .vercel
-config.bat
+*.zip

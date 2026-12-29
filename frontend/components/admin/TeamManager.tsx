@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Star } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -71,13 +72,18 @@ export function TeamManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        setFormError(body?.error?.message ?? "Save failed.");
+        const message = body?.error?.message ?? "Save failed.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
+      toast.success(isNew ? "Team member created." : "Team member updated.");
       setEditing(null);
       await load();
     } catch {
-      setFormError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -119,7 +125,9 @@ export function TeamManager() {
     if (!toDelete) return;
     setDeleting(true);
     try {
-      await fetch(`/api/admin/team/${toDelete._id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/team/${toDelete._id}`, { method: "DELETE" });
+      if (res.ok) toast.success("Team member deleted.");
+      else toast.error("Delete failed.");
       setToDelete(null);
       await load();
     } finally {

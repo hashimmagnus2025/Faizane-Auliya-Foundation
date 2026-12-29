@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Trash2, Mail, MailOpen, Archive } from "lucide-react";
 
 type Submission = {
@@ -42,7 +43,13 @@ export function MessagesManager({ isSuperadmin }: { isSuperadmin: boolean }) {
 
   const remove = async (s: Submission) => {
     const res = await fetch(`/api/admin/contact-submissions/${s._id}`, { method: "DELETE" });
-    if (res.status === 403) setError("Only a superadmin can delete messages.");
+    if (res.status === 403) {
+      const message = "Only a superadmin can delete messages.";
+      setError(message);
+      toast.error(message);
+    } else if (res.ok) {
+      toast.success("Message deleted.");
+    }
     load();
   };
 

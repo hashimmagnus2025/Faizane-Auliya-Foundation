@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Menu, ChevronDown } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { navLinks } from "@/content/site";
@@ -19,6 +19,16 @@ export function Header({
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openDropdown = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setDropdownOpen(true);
+  };
+  const closeDropdownDelayed = () => {
+    closeTimer.current = setTimeout(() => setDropdownOpen(false), 120);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 80);
@@ -46,10 +56,66 @@ export function Header({
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-7">
             {primary.map((link) => {
-              const active =
-                link.href === "/"
+              const children = "children" in link ? link.children : undefined;
+              const active = children
+                ? children.some((c) => pathname.startsWith(c.href))
+                : link.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(link.href);
+
+              if (children) {
+                return (
+                  <li
+                    key={link.label}
+                    className="relative"
+                    onMouseEnter={openDropdown}
+                    onMouseLeave={closeDropdownDelayed}
+                  >
+                    <button
+                      type="button"
+                      aria-haspopup="true"
+                      aria-expanded={dropdownOpen}
+                      onClick={() => setDropdownOpen((v) => !v)}
+                      className={`relative flex items-center gap-1 py-1 text-[0.9375rem] font-medium tracking-[0.02em] transition-colors duration-fast after:absolute after:-bottom-0.5 after:left-0 after:h-px after:bg-gold-500 after:transition-transform after:duration-base after:ease-standard ${active
+                          ? "text-green-800 after:w-full after:scale-x-100"
+                          : "text-charcoal after:w-full after:scale-x-0 hover:text-green-700 hover:after:scale-x-100"
+                        }`}
+                    >
+                      {link.label}
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-fast ${dropdownOpen ? "rotate-180" : ""}`}
+                        strokeWidth={2}
+                      />
+                    </button>
+                    {dropdownOpen ? (
+                      <ul
+                        role="menu"
+                        className="absolute left-0 top-full z-10 mt-2 min-w-[14rem] rounded-md border border-neutral-200 bg-white py-2 shadow-lg"
+                      >
+                        {children.map((child) => {
+                          const childActive = pathname.startsWith(child.href);
+                          return (
+                            <li key={child.href} role="none">
+                              <Link
+                                href={child.href}
+                                role="menuitem"
+                                onClick={() => setDropdownOpen(false)}
+                                className={`block px-4 py-2.5 text-[0.9375rem] font-medium transition-colors ${childActive
+                                    ? "text-gold-700"
+                                    : "text-charcoal hover:bg-neutral-100 hover:text-green-700"
+                                  }`}
+                              >
+                                {child.label}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                  </li>
+                );
+              }
+
               return (
                 <li key={link.href}>
                   <Link

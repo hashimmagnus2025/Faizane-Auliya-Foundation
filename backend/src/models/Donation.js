@@ -14,10 +14,10 @@ const statusHistorySchema = new Schema(
   {
     status: {
       type: String,
-      enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded"],
+      enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded", "pledged"],
       required: true,
     },
-    source: { type: String, enum: ["system", "checkout-verify", "razorpay-webhook"], required: true },
+    source: { type: String, enum: ["system", "checkout-verify", "razorpay-webhook", "public-form"], required: true },
     eventId: { type: String, default: null },
     paymentId: { type: String, default: null },
     note: { type: String, default: null },
@@ -47,13 +47,16 @@ const donationSchema = new Schema(
     purpose: { type: String, default: null },
     status: {
       type: String,
-      enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded"],
+      enum: ["created", "pending", "paid", "failed", "partially_refunded", "refunded", "pledged"],
       default: "created",
     },
     statusHistory: { type: [statusHistorySchema], default: [] },
     refundHistory: { type: [refundHistorySchema], default: [] },
     refundedAmountInPaise: { type: Number, default: 0, min: 0 },
-    razorpayOrderId: { type: String, required: true, unique: true },
+    // Not required/unique at the schema level: "pledged" donations (submitted
+    // via the public form, no payment gateway involved) never get one. The
+    // sparse unique index below still enforces uniqueness for records that do.
+    razorpayOrderId: { type: String },
     // No `default: null` on these two: a sparse unique index treats an
     // explicit `null` as a real (duplicate-colliding) value, not a missing
     // one. Leaving the field genuinely unset is what makes the sparse index
@@ -69,6 +72,7 @@ const donationSchema = new Schema(
   { timestamps: true },
 );
 
+donationSchema.index({ razorpayOrderId: 1 }, { unique: true, sparse: true });
 donationSchema.index({ razorpayPaymentId: 1 }, { unique: true, sparse: true });
 donationSchema.index({ receiptNumber: 1 }, { unique: true, sparse: true });
 donationSchema.index({ publicStatusTokenHash: 1 }, { unique: true, sparse: true });

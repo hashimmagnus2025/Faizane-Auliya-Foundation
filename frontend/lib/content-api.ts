@@ -327,6 +327,7 @@ export type AboutPageContent = {
   heroTitle: string;
   heroLede: string;
   storyParagraphs: string[];
+  storyImageUrl: string | null;
   focusAreas: Array<{ icon: string; title: string; body: string }>;
   values: Array<{ icon: string; title: string; body: string }>;
 };
@@ -341,6 +342,7 @@ const FALLBACK_ABOUT: AboutPageContent = {
     foundation.description,
     "Much of our work is practical: helping families navigate and access the government welfare schemes they are eligible for, supporting students, and standing beside those who are often overlooked.",
   ],
+  storyImageUrl: null,
   focusAreas: [
     { icon: "GraduationCap", title: "Education", body: "Keeping children in school and raising awareness in underserved areas." },
     { icon: "Stethoscope", title: "Healthcare", body: "Medical aid, awareness and accessible care for the community." },
@@ -354,7 +356,7 @@ const FALLBACK_ABOUT: AboutPageContent = {
 };
 
 // ---------------------------------------------------------------------------
-// Testimonials, impact stats, schemes, donation tiers (Phase 5 / Phase 4)
+// Testimonials, impact stats, schemes, donation categories (Phase 5 / Phase 4)
 // ---------------------------------------------------------------------------
 export type TestimonialContent = { name: string; role: string | null; quote: string; photoUrl: string | null };
 export type ImpactStatContent = {
@@ -372,7 +374,6 @@ export type SchemeContent = {
   benefits: string[];
   reach: string | null;
 };
-export type DonationTierContent = { amount: number; label: string | null };
 export type DonationCategoryContent = { id: string; name: string };
 
 export async function getTestimonials(): Promise<TestimonialContent[]> {
@@ -435,19 +436,35 @@ export async function getSchemes(): Promise<SchemeContent[]> {
   }));
 }
 
-const FALLBACK_TIERS: DonationTierContent[] = [
-  { amount: 500, label: "Supporter" },
-  { amount: 1000, label: "Patron" },
-  { amount: 2500, label: "Benefactor" },
-];
+export type PressReleaseContent = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string | null;
+  date: string;
+  imageUrl: string | null;
+};
 
-export async function getDonationTiers(): Promise<DonationTierContent[]> {
-  const data = await safeGet<Array<{ amount: number; label: string | null }>>(
-    "/api/public/donations/tiers",
-    ["donation-tiers"],
-  );
-  if (data !== null) return data.map((t) => ({ amount: t.amount, label: t.label }));
-  return FALLBACK_TIERS;
+export async function getPressReleases(): Promise<PressReleaseContent[]> {
+  const data = await safeGet<
+    Array<{
+      slug: string;
+      title: string;
+      excerpt: string;
+      body: string | null;
+      date: string;
+      image?: { url: string } | null;
+    }>
+  >("/api/public/press-releases", ["press-releases"]);
+  if (!data) return [];
+  return data.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt,
+    body: p.body,
+    date: p.date,
+    imageUrl: assetUrl(p.image?.url),
+  }));
 }
 
 export async function getDonationCategories(): Promise<DonationCategoryContent[]> {
@@ -483,9 +500,10 @@ export async function getPageSeo(slug: string): Promise<PageSeoContent | null> {
 }
 
 export async function getAboutPageContent(): Promise<AboutPageContent> {
-  const page = await safeGet<{ sections: Partial<AboutPageContent> } | null>("/api/public/pages/about", [
-    "page-about",
-  ]);
+  const page = await safeGet<{ sections: Partial<AboutPageContent> & { storyImage?: { url: string } | null } } | null>(
+    "/api/public/pages/about",
+    ["page-about"],
+  );
   if (!page) return FALLBACK_ABOUT;
   const s = page.sections ?? {};
   return {
@@ -493,6 +511,7 @@ export async function getAboutPageContent(): Promise<AboutPageContent> {
     heroTitle: s.heroTitle ?? FALLBACK_ABOUT.heroTitle,
     heroLede: s.heroLede ?? FALLBACK_ABOUT.heroLede,
     storyParagraphs: s.storyParagraphs ?? FALLBACK_ABOUT.storyParagraphs,
+    storyImageUrl: assetUrl(s.storyImage?.url) ?? FALLBACK_ABOUT.storyImageUrl,
     focusAreas: s.focusAreas ?? FALLBACK_ABOUT.focusAreas,
     values: s.values ?? FALLBACK_ABOUT.values,
   };

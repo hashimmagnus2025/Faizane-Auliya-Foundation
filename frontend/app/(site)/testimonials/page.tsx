@@ -40,7 +40,7 @@ export default async function TestimonialsPage() {
             <div className="grid gap-6 md:grid-cols-2">
               {testimonials.map((t, i) => (
                 <Reveal key={`${t.name}-${i}`} delay={i * 0.06}>
-                  <div className="flex h-full flex-col gap-4 rounded-xl border border-neutral-200 bg-ivory p-7">
+                  <div className="faf-card-hover flex h-full flex-col gap-4 rounded-xl border border-neutral-200 bg-ivory p-7 hover:border-gold-200">
                     <Quote className="h-6 w-6 text-gold-500" strokeWidth={1.5} />
                     <p className="flex-1 text-body text-neutral-700">&ldquo;{t.quote}&rdquo;</p>
                     <div className="flex items-center gap-3">
@@ -87,7 +87,7 @@ export default async function TestimonialsPage() {
             {cmsImpactStats.length > 0
               ? cmsImpactStats.map((s, i) => (
                   <Reveal key={`${s.label}-${i}`} delay={i * 0.06}>
-                    <div className="flex h-full flex-col gap-2 rounded-xl border border-neutral-200 bg-ivory p-6 text-center">
+                    <div className="faf-card-hover flex h-full flex-col gap-2 rounded-xl border border-neutral-200 bg-ivory p-6 text-center hover:border-gold-200">
                       <p className="font-display text-h2 text-green-800">{s.value}</p>
                       <p className="text-body-sm font-medium text-charcoal">{s.label}</p>
                     </div>

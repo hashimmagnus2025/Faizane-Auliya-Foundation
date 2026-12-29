@@ -1,13 +1,53 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { ApiError } from "../utils/ApiError.js";
 import { WebhookEvent } from "../models/WebhookEvent.js";
+import { Setting } from "../models/Setting.js";
 import { verifyWebhookSignature } from "../services/razorpay.service.js";
+import { moduleDir } from "../config/uploadPaths.js";
+import { renderDonationReceiptPdf } from "../services/receipt.service.js";
+import { sendDonationReceiptWhatsApp } from "../services/whatsapp.service.js";
 import {
   markDonationPaid,
   markDonationPending,
   markDonationFailed,
   markDonationRefunded,
 } from "../services/donation.service.js";
+
+/**
+ * Generates the receipt PDF and, if General Settings has WhatsApp
+ * notifications enabled, sends it to the donor. Deliberately swallows its
+ * own errors — the webhook's job is to record that the payment is paid;
+ * a receipt/notification failure must never turn that into a failed
+ * response, which would make Razorpay retry a webhook that already
+ * succeeded.
+ */
+async function deliverDonationReceipt(donation) {
+  try {
+    const setting = await Setting.findOne({ key: "global" });
+    const pdfBuffer = await renderDonationReceiptPdf(donation, setting?.general);
+
+    const receiptsDir = moduleDir("receipts");
+    await fs.mkdir(receiptsDir, { recursive: true });
+    const filename = `${donation.receiptNumber}.pdf`;
+    await fs.writeFile(path.join(receiptsDir, filename), pdfBuffer);
+
+    if (setting?.whatsapp?.enabled) {
+      const result = await sendDonationReceiptWhatsApp({
+        whatsappSettings: setting.whatsapp,
+        donation,
+        receiptPdfFilename: filename,
+        companyName: setting.general?.companyName || "Faizane Auliya Foundation",
+      });
+      if (!result.sent) {
+        console.error(`WhatsApp receipt not sent for donation ${donation._id}: ${result.reason}`);
+      }
+    }
+  } catch (err) {
+    console.error(`Failed to generate/send receipt for donation ${donation._id}:`, err.message);
+  }
+}
 
 /**
  * Razorpay webhook receiver. Mounted in app.js with `express.raw()` so
@@ -100,6 +140,9 @@ export async function handleRazorpayWebhook(req, res) {
         currency: paymentEntity.currency,
         eventId,
       });
+      if (donation?.status === "paid" && donation.receiptNumber) {
+        await deliverDonationReceipt(donation);
+      }
     } else if (eventType === "payment.failed" && orderId) {
       donation = await markDonationFailed({
         orderId,

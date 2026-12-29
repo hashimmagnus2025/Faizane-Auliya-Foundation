@@ -6,6 +6,7 @@ import { Setting } from "../models/Setting.js";
 import { Testimonial } from "../models/Testimonial.js";
 import { ImpactStat } from "../models/ImpactStat.js";
 import { Scheme } from "../models/Scheme.js";
+import { PressRelease } from "../models/PressRelease.js";
 
 export async function listActivities(req, res) {
   const activities = await Activity.find({ published: true }).sort({ order: 1 });
@@ -52,5 +53,10 @@ export async function listImpactStats(req, res) {
 
 export async function listSchemes(req, res) {
   const items = await Scheme.find({ published: true }).sort({ order: 1 });
+  res.status(200).json({ success: true, data: items });
+}
+
+export async function listPressReleases(req, res) {
+  const items = await PressRelease.find({ published: true }).sort({ date: -1, order: 1 });
   res.status(200).json({ success: true, data: items });
 }

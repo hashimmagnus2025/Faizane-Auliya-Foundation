@@ -52,9 +52,11 @@ export default async function AboutPage() {
             <div className="lg:col-span-5">
               <div className="relative">
                 <MediaFrame
+                  src={about.storyImageUrl}
                   alt="Faizane Auliya Foundation welfare work in Nashik"
                   label="Foundation photograph — community welfare in Nashik"
                   tone="green"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
                   className="aspect-[4/5] w-full"
                 />
                 <Reveal

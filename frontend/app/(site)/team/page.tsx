@@ -38,12 +38,11 @@ export default async function TeamPage() {
       <Section tone="canvas">
         <Container>
           <Reveal>
-            <article className="grid items-center gap-8 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm md:grid-cols-12">
+            <article className="faf-card-hover grid items-center gap-8 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm hover:border-gold-200 md:grid-cols-12">
               <div className="md:col-span-5 lg:col-span-4">
                 <MediaFrame
-                  src={president.photoUrl}
                   alt={`Portrait of ${president.name}, ${president.role}`}
-                  label="Portrait to be supplied"
+                  variant="person"
                   tone="green"
                   rounded="md"
                   sizes="(max-width: 768px) 100vw, 33vw"
@@ -76,11 +75,10 @@ export default async function TeamPage() {
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((m, i) => (
               <Reveal key={m.name} delay={i * 0.05}>
-                <article className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm">
+                <article className="faf-card-hover flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-ivory shadow-sm hover:border-gold-200">
                   <MediaFrame
-                    src={m.photoUrl}
                     alt={`Portrait of ${m.name}, ${m.role}`}
-                    label="Portrait to be supplied"
+                    variant="person"
                     tone={i % 2 === 0 ? "ivory" : "gold"}
                     rounded="md"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -105,7 +103,7 @@ export default async function TeamPage() {
           <Reveal delay={0.1}>
             <p className="mt-8 flex items-start gap-2 text-caption text-neutral-500">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden />
-              Names, designations and portraits are sourced directly from the
+              Names, designations and bios are sourced directly from the
               foundation&rsquo;s own records — nothing here is fabricated.
             </p>
           </Reveal>

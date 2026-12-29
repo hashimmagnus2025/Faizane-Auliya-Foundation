@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { ImageUploadField, type UploadedImage } from "@/components/admin/ImageUploadField";
 
 type IconItem = { icon: string; title: string; body: string };
 
@@ -10,6 +12,7 @@ type FormState = {
   heroTitle: string;
   heroLede: string;
   storyParagraphs: string[];
+  storyImage: UploadedImage | null;
   focusAreas: IconItem[];
   values: IconItem[];
   seoTitle: string;
@@ -21,6 +24,7 @@ const EMPTY: FormState = {
   heroTitle: "Service, education and dignity — rooted in Nashik.",
   heroLede: "Faizane Auliya Foundation works alongside vulnerable families, helping them access education, healthcare, and the welfare support they deserve.",
   storyParagraphs: ["", "", ""],
+  storyImage: null,
   focusAreas: [
     { icon: "GraduationCap", title: "", body: "" },
     { icon: "Stethoscope", title: "", body: "" },
@@ -54,6 +58,7 @@ export function AboutPageManager() {
           heroTitle: s.heroTitle ?? EMPTY.heroTitle,
           heroLede: s.heroLede ?? EMPTY.heroLede,
           storyParagraphs: s.storyParagraphs?.length ? s.storyParagraphs : EMPTY.storyParagraphs,
+          storyImage: s.storyImage ?? EMPTY.storyImage,
           focusAreas: s.focusAreas?.length ? s.focusAreas : EMPTY.focusAreas,
           values: s.values?.length ? s.values : EMPTY.values,
           seoTitle: seo.title ?? "",
@@ -82,6 +87,7 @@ export function AboutPageManager() {
             heroTitle: form.heroTitle,
             heroLede: form.heroLede,
             storyParagraphs: form.storyParagraphs,
+            storyImage: form.storyImage,
             focusAreas: form.focusAreas,
             values: form.values,
           },
@@ -90,12 +96,17 @@ export function AboutPageManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        setError(body?.error?.message ?? "Save failed.");
+        const message = body?.error?.message ?? "Save failed.";
+        setError(message);
+        toast.error(message);
         return;
       }
       setSuccess(true);
+      toast.success("About page updated.");
     } catch {
-      setError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -108,7 +119,7 @@ export function AboutPageManager() {
   const inputCls = "w-full rounded-sm border border-neutral-200 px-3 py-2 text-body-sm focus-visible:border-gold-500 focus-visible:outline-none";
 
   return (
-    <form onSubmit={onSave} className="flex max-w-3xl flex-col gap-8 pb-16">
+    <form onSubmit={onSave} className="flex max-w-5xl flex-col gap-8 pb-16">
       <div>
         <h1 className="font-display text-h2 text-green-900">About Page</h1>
         <p className="mt-1 text-body-sm text-neutral-600">Edit the story, focus areas and values shown on the About page.</p>
@@ -141,6 +152,12 @@ export function AboutPageManager() {
             />
           </div>
         ))}
+        <ImageUploadField
+          module="pages"
+          label="Story photo"
+          value={form.storyImage}
+          onChange={(storyImage) => setForm({ ...form, storyImage })}
+        />
       </section>
 
       <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-6">

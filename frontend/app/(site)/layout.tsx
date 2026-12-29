@@ -2,6 +2,7 @@ import { foundation, siteUrl } from "@/content/site";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SplashLoader } from "@/components/motion/SplashLoader";
 import { getContactSettings, getGeneralSettings } from "@/lib/content-api";
 import { serializeJsonLd } from "@/lib/json-ld";
 
@@ -57,6 +58,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <>
+      <SplashLoader logoUrl={general.logoUrl} companyName={general.companyName} />
       <AnnouncementBar />
       <Header logoUrl={general.logoUrl} companyName={general.companyName} />
       <main id="main" className="overflow-x-clip">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Upload, Trash2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -68,13 +69,16 @@ export function GalleryManager() {
     }
 
     if (uploaded.length === 0) {
-      setError("No images could be uploaded.");
+      const message = "No images could be uploaded.";
+      setError(message);
+      toast.error(message);
     } else {
       await fetch("/api/admin/gallery/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: uploaded.map((img) => ({ image: { ...img, alt: "Faizane Auliya Foundation activity photograph" } })) }),
       });
+      toast.success(uploaded.length === 1 ? "Photo uploaded." : `${uploaded.length} photos uploaded.`);
       await load();
     }
 
@@ -98,6 +102,7 @@ export function GalleryManager() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ caption: captionDraft || null }),
     });
+    toast.success("Caption updated.");
     setEditingCaption(null);
     load();
   };
@@ -106,7 +111,9 @@ export function GalleryManager() {
     if (!toDelete) return;
     setDeleting(true);
     try {
-      await fetch(`/api/admin/gallery/${toDelete._id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/gallery/${toDelete._id}`, { method: "DELETE" });
+      if (res.ok) toast.success("Photo deleted.");
+      else toast.error("Delete failed.");
       setToDelete(null);
       await load();
     } finally {

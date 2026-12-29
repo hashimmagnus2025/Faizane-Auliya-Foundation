@@ -13,7 +13,7 @@ function buildQuery({ status, from, to, search }) {
     }
   }
   if (status) {
-    if (!["created", "pending", "paid", "failed", "partially_refunded", "refunded"].includes(status)) {
+    if (!["created", "pending", "paid", "failed", "partially_refunded", "refunded", "pledged"].includes(status)) {
       throw new ApiError(400, "Invalid donation status filter.");
     }
     query.status = status;

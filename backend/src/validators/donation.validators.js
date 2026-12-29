@@ -28,28 +28,12 @@ export const donationOrderSchema = z.object({
   isAnonymous: z.boolean().optional(),
 });
 
+export const donationPledgeSchema = donationOrderSchema;
+
 export const donationCategoryCreateSchema = z.object({
   name: z.string().trim().min(1, "Category name is required.").max(100),
 });
 export const donationCategoryUpdateSchema = donationCategoryCreateSchema;
-
-export const donationVerifySchema = z.object({
-  razorpay_order_id: z.string().min(1),
-  razorpay_payment_id: z.string().min(1),
-  razorpay_signature: z.string().min(1),
-});
-
-export const donationStatusSchema = z.object({
-  statusToken: z.string().regex(/^[a-f0-9]{64}$/i),
-});
-
-export const donationTierCreateSchema = z.object({
-  amount: z.number().int().min(DONATION_MIN_AMOUNT).max(DONATION_MAX_AMOUNT),
-  label: z.string().max(100).nullable().optional(),
-  order: z.number().int().optional(),
-  published: z.boolean().optional(),
-});
-export const donationTierUpdateSchema = donationTierCreateSchema.partial();
 
 export const donationAdminNoteSchema = z.object({
   adminNote: z.string().max(2000).nullable(),

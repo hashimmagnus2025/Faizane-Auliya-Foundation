@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  */
 export const UPLOADS_ROOT = process.env.VERCEL ? "/tmp/uploads" : path.join(__dirname, "..", "..", "uploads");
 
-export const UPLOAD_MODULES = ["team", "gallery", "activities", "pages", "testimonials", "schemes", "settings"];
+export const UPLOAD_MODULES = ["team", "gallery", "activities", "pages", "testimonials", "schemes", "press-releases", "settings", "receipts"];
 
 export function moduleDir(moduleName) {
   if (!UPLOAD_MODULES.includes(moduleName)) {

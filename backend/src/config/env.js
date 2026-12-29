@@ -28,6 +28,14 @@ const envSchema = z.object({
     .string()
     .url("FRONTEND_URL must be a valid URL.")
     .default("http://localhost:3000"),
+  // This API's own public origin — needed to build an absolute URL to a
+  // generated file (e.g. a receipt PDF under /uploads) for services like
+  // the WhatsApp gateway that require a fetchable link, not raw bytes.
+  // Falls back to Vercel's auto-provided domain, then localhost for dev.
+  BACKEND_PUBLIC_URL: z
+    .string()
+    .default("")
+    .refine((value) => value === "" || /^https?:\/\//.test(value), "BACKEND_PUBLIC_URL must be a valid URL."),
   // Preprocessed for the same undefined-vs-empty-string reason as
   // MONGODB_URI above. A short/missing secret would make JWTs trivially
   // forgeable, so this is a hard startup failure, not a soft default.

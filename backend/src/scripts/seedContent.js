@@ -11,11 +11,13 @@ import { Page } from "../models/Page.js";
 import { Setting } from "../models/Setting.js";
 import { ImpactStat } from "../models/ImpactStat.js";
 import { Scheme } from "../models/Scheme.js";
+import { PressRelease } from "../models/PressRelease.js";
 import { validateAndSanitizeImage, buildUploadUrl } from "../services/upload.service.js";
 import { moduleDir } from "../config/uploadPaths.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_PUBLIC = path.join(__dirname, "..", "..", "..", "frontend", "public");
+const SEED_ASSETS = path.join(__dirname, "..", "..", "seed-assets");
 
 const missingImages = [];
 
@@ -29,6 +31,31 @@ const missingImages = [];
  */
 async function ingestSeedImage(sourceRelPath, moduleName) {
   const sourceAbs = path.join(FRONTEND_PUBLIC, sourceRelPath);
+  if (!fs.existsSync(sourceAbs)) {
+    missingImages.push({ module: moduleName, sourceRelPath });
+    return null;
+  }
+  const ext = path.extname(sourceAbs);
+  const tempName = `${crypto.randomUUID()}${ext}`;
+  const destPath = path.join(moduleDir(moduleName), tempName);
+  fs.copyFileSync(sourceAbs, destPath);
+  const result = await validateAndSanitizeImage(destPath);
+  return {
+    url: buildUploadUrl(moduleName, result.filename),
+    filename: result.filename,
+    width: result.width,
+    height: result.height,
+  };
+}
+
+/**
+ * Same pipeline as ingestSeedImage, but resolves against backend/seed-assets
+ * instead of frontend/public — used for images downloaded directly from the
+ * live fafnashik.com site (real, verified photos that aren't part of the
+ * Next.js app's own static assets).
+ */
+async function ingestSeedAsset(sourceRelPath, moduleName) {
+  const sourceAbs = path.join(SEED_ASSETS, sourceRelPath);
   if (!fs.existsSync(sourceAbs)) {
     missingImages.push({ module: moduleName, sourceRelPath });
     return null;
@@ -168,42 +195,76 @@ const IMPACT_STATS = [
   { value: "70%", label: "Of recipients are girl children", source: "Education Support — Monetary Support" },
 ];
 
+// ---- Verbatim from fafnashik.com/causes/ (re-verified against the live
+// site before writing this script; images downloaded from the live site
+// into backend/seed-assets/causes/ and ingested through the normal upload
+// pipeline below — nothing invented). ----
 const SCHEMES = [
+  {
+    slug: "education-support-monetary-support",
+    title: "Education Support: Monetary Support",
+    description:
+      "Over 300 students supported with a total of Rs. 25 Lakhs+. Many recipients are orphans or come from single-parent households, and families who might have otherwise ended their children's education.",
+    reach: "300+ students",
+    benefits: ["Rs. 25 Lakhs+ disbursed in aid", "70% of recipients are girl children", "Many are orphans or from single-parent households"],
+    image: "causes/education-monetary.jpeg",
+  },
+  {
+    slug: "educational-awareness-program",
+    title: "Education Support: Educational Awareness Program",
+    description:
+      "Volunteers conduct weekly visits to nearby slum areas, providing door-to-door surveys, counseling and guidance, and financial support assurance to continue education.",
+    reach: "400+ children & families",
+    benefits: ["Door-to-door surveys", "Counseling and guidance", "Financial support assurance to continue education"],
+    image: "causes/education-awareness.jpeg",
+  },
   {
     slug: "sanjay-gandhi-niradhar-yojana",
     title: "Sanjay Gandhi Niradhar Yojana",
-    description: "₹1,000 – ₹1,500 / month for destitute, widows, and disabled persons",
+    description: "Financial assistance for destitute individuals, widows, and disabled persons.",
     reach: "60+ individuals",
+    benefits: ["₹1,000 – ₹1,500/month in monthly benefits"],
+    image: "causes/sanjay-gandhi-niradhar.png",
   },
   {
     slug: "bal-sangopan-yojana",
-    title: "Bal Sangopan Yojana",
-    description: "₹2,200 / month supporting orphaned and vulnerable children",
+    title: "Bal Sangopan Yojna",
+    description: "Provides monthly support to orphan children.",
     reach: "300 children",
+    benefits: ["Rs. 2,200/month in monthly benefits"],
+    image: "causes/bal-sangopan.png",
   },
   {
     slug: "vayashree-yojana",
-    title: "Vayashree Yojana",
-    description: "₹3,000 one-time grant for senior citizens",
-    reach: "300+ seniors",
+    title: "Vayashree Yojna",
+    description: "Assists senior citizens by offering a one-time financial assistance.",
+    reach: "300+ senior citizens",
+    benefits: ["Rs. 3,000 one-time grant"],
+    image: "causes/vayashree.png",
   },
   {
     slug: "income-certificate-pan-card-assistance",
     title: "Income Certificate & PAN Card Assistance",
-    description: "Help securing essential identity and income documentation",
-    reach: "300+ beneficiaries",
+    description: "Helping individuals obtain essential documents for various government schemes.",
+    reach: "300+ applicants",
+    benefits: ["Processing time: 7–15 days"],
+    image: "causes/income-pan.png",
   },
   {
     slug: "gharelu-kamgar-registration",
     title: "Gharelu Kamgar Registration",
-    description: "Registering domestic workers for welfare benefits",
+    description: "Official registration of domestic workers for government benefits.",
     reach: "200+ workers",
+    benefits: ["Access to labor welfare schemes", "Financial assistance", "Insurance"],
+    image: "causes/gharelu-kamgar.png",
   },
   {
     slug: "handicap-certificate-government-aid",
     title: "Handicap Certificate & Government Aid",
-    description: "Processing disability certificates and linked government aid",
-    reach: "25+ cases",
+    description: "Assisting disabled individuals in obtaining certification and financial aid.",
+    reach: "25+ cases processed",
+    benefits: ["Monthly pension", "Medical aid", "Assistive devices", "Employment opportunities"],
+    image: "causes/handicap-certificate.png",
   },
 ];
 
@@ -390,13 +451,59 @@ async function seedImpactStats() {
 }
 
 async function seedSchemes() {
-  const existing = await Scheme.countDocuments({});
+  // Re-seeded (not skip-if-present) because the source list was corrected
+  // to match the live site's full 8 causes with their real images — any
+  // admin edits made through the CMS since the original 6-item seed would
+  // be lost here, which is acceptable only because this is a one-time
+  // content-correction pass, not the steady-state behavior of this script.
+  await Scheme.deleteMany({});
+  let order = 0;
+  for (const scheme of SCHEMES) {
+    const { image: imageRelPath, ...rest } = scheme;
+    const image = imageRelPath ? await ingestSeedAsset(imageRelPath, "schemes") : null;
+    await Scheme.create({ ...rest, image, order: order++, published: true });
+  }
+  console.log(`Schemes: seeded ${SCHEMES.length} documents.`);
+}
+
+// ---- Verbatim from fafnashik.com/press-release/ (re-verified against the
+// live site before writing this script — nothing invented; no source
+// images were available to ingest, so `image` stays null rather than
+// substituting a stock photo). ----
+const PRESS_RELEASES = [
+  {
+    slug: "panchayat-center-inaugurated-bharatnagar",
+    title: "Panchayat Center Inaugurated in Bharatnagar",
+    excerpt:
+      "A joint initiative by Faizane Auliya Foundation and Loknirnay Social Organization has established a community help center in Bharatnagar, offering educational, healthcare, and legal assistance to local residents.",
+    date: new Date("2024-01-01"),
+  },
+  {
+    slug: "bharatnagar-panchayat-kendra-marathi",
+    title: "भारतनगरात पंचायत केंद्र सुरू",
+    excerpt:
+      "फैजाने औलिया फाउंडेशन आणि लोकनिर्णय सोशल ऑर्गनायझेशन यांच्या संयुक्त विद्यमाने भारतनगर येथे पंचायत केंद्र सुरू करण्यात आले असून, स्थानिक रहिवाशांना शैक्षणिक, आरोग्य व कायदेशीर सहाय्य दिले जाणार आहे.",
+    date: new Date("2024-01-01"),
+  },
+  {
+    slug: "community-help-center-green-valley",
+    title: "Community Help Center Launched in Green Valley",
+    excerpt:
+      "A collaboration bringing free healthcare, educational support, and legal assistance to underprivileged families has launched a new community help center in Green Valley.",
+    date: new Date("2024-01-01"),
+  },
+];
+
+async function seedPressReleases() {
+  const existing = await PressRelease.countDocuments({});
   if (existing > 0) {
-    console.log(`Schemes: already seeded (${existing} documents) — skipped, nothing overwritten.`);
+    console.log(`Press releases: already seeded (${existing} documents) — skipped, nothing overwritten.`);
     return;
   }
-  await Scheme.insertMany(SCHEMES.map((scheme, order) => ({ ...scheme, order, published: true })));
-  console.log(`Schemes: seeded ${SCHEMES.length} documents.`);
+  await PressRelease.insertMany(
+    PRESS_RELEASES.map((item, order) => ({ ...item, body: null, image: null, order, published: true })),
+  );
+  console.log(`Press releases: seeded ${PRESS_RELEASES.length} documents.`);
 }
 
 async function seedSettings() {
@@ -420,6 +527,7 @@ async function main() {
     await seedMissionVisionPage();
     await seedImpactStats();
     await seedSchemes();
+    await seedPressReleases();
     await seedSettings();
 
     if (missingImages.length > 0) {

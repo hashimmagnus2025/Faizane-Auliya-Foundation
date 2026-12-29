@@ -56,8 +56,8 @@ export function tagsForAdminPath(pathSegments: string[]): string[] {
       return ["impact-stats"];
     case "schemes":
       return ["schemes"];
-    case "donation-tiers":
-      return ["donation-tiers"];
+    case "press-releases":
+      return ["press-releases"];
     case "donation-categories":
       return ["donation-categories"];
     case "donations":

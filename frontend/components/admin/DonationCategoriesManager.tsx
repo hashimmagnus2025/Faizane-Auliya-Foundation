@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -64,13 +65,18 @@ export function DonationCategoriesManager({ isSuperadmin }: { isSuperadmin: bool
       );
       const body = await response.json();
       if (!response.ok) {
-        setFormError(body?.error?.message ?? "Could not save this category.");
+        const message = body?.error?.message ?? "Could not save this category.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
+      toast.success(editing === "new" ? "Category created." : "Category updated.");
       setEditing(null);
       await load();
     } catch {
-      setFormError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -84,13 +90,18 @@ export function DonationCategoriesManager({ isSuperadmin }: { isSuperadmin: bool
       const response = await fetch(`/api/admin/donation-categories/${toDelete._id}`, { method: "DELETE" });
       const body = await response.json();
       if (!response.ok) {
-        setError(body?.error?.message ?? "Could not delete this category.");
+        const message = body?.error?.message ?? "Could not delete this category.";
+        setError(message);
+        toast.error(message);
         return;
       }
+      toast.success("Category deleted.");
       setToDelete(null);
       await load();
     } catch {
-      setError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setDeleting(false);
     }

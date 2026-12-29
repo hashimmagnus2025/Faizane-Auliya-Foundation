@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { User } from "lucide-react";
 import { GirihTexture } from "./GirihTexture";
 import { StarMotif } from "./StarMotif";
 
@@ -22,6 +23,7 @@ export function MediaFrame({
   priority = false,
   sizes = "(max-width: 768px) 100vw, 50vw",
   decorative = false,
+  variant = "default",
 }: {
   src?: string | null;
   alt: string;
@@ -39,6 +41,8 @@ export function MediaFrame({
    * a11y tree and never conflicts with the parent's label (WCAG 2.5.3).
    */
   decorative?: boolean;
+  /** "person" swaps the placeholder motif for a generic user-silhouette icon (team portraits). */
+  variant?: "default" | "person";
 }) {
   const radius =
     rounded === "xl" ? "rounded-xl" : rounded === "md" ? "rounded-md" : "rounded-lg";
@@ -74,7 +78,9 @@ export function MediaFrame({
         : { role: "img", "aria-label": `${alt} (photograph to be supplied)` })}
       className={`relative flex items-center justify-center overflow-hidden ${radius} ${tones} ${className}`}
     >
-      <GirihTexture className="pointer-events-none absolute inset-0 opacity-[0.12]" />
+      {variant === "person" ? null : (
+        <GirihTexture className="pointer-events-none absolute inset-0 opacity-[0.12]" />
+      )}
       {/* Decorative placeholder chrome — the role="img" + aria-label above is
           the accessible name; hide this from AT so it never conflicts with an
           interactive parent's label (WCAG 2.5.3 Label in Name). */}
@@ -82,11 +88,15 @@ export function MediaFrame({
         aria-hidden="true"
         className="relative flex flex-col items-center gap-3 px-6 text-center"
       >
-        <StarMotif className="h-10 w-10 opacity-80" />
+        {variant === "person" ? (
+          <User className="h-12 w-12 opacity-70" strokeWidth={1.25} />
+        ) : (
+          <StarMotif className="h-10 w-10 opacity-80" />
+        )}
         {/* Suppress the visible caption on decorative frames: it would be
             rendered text that conflicts with an interactive parent's label
             (WCAG 2.5.3). Non-decorative frames keep the helpful caption. */}
-        {label && !decorative ? (
+        {label && !decorative && variant !== "person" ? (
           <span className="max-w-[22ch] text-caption font-medium uppercase tracking-[0.14em] opacity-80">
             {label}
           </span>

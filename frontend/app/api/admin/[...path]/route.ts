@@ -19,11 +19,11 @@ const ALLOWED_RESOURCES = new Set([
   "pages",
   "settings",
   "donations",
-  "donation-tiers",
   "donation-categories",
   "testimonials",
   "impact-stats",
   "schemes",
+  "press-releases",
   "contact-submissions",
   "admins",
 ]);

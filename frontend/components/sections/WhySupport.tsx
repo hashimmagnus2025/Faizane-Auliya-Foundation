@@ -33,7 +33,7 @@ export async function WhySupport() {
                 const Icon = iconMap[p.icon];
                 return (
                 <Reveal key={p.title} delay={i * 0.06}>
-                  <div className="flex h-full flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-100 p-6">
+                  <div className="faf-card-hover flex h-full flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-100 p-6 hover:border-gold-300 hover:bg-ivory">
                     <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-ivory text-green-700 shadow-xs">
                       {Icon ? <Icon className="h-5 w-5" strokeWidth={1.75} /> : null}
                     </span>

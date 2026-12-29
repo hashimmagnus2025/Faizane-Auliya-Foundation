@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Plus, UserX, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -41,9 +42,12 @@ export function AdminsManager({ currentAdminId }: { currentAdminId: string }) {
       });
       const body = await res.json();
       if (!res.ok) {
-        setError(body?.error?.message ?? "Failed to create admin.");
+        const message = body?.error?.message ?? "Failed to create admin.";
+        setError(message);
+        toast.error(message);
         return;
       }
+      toast.success("Admin created.");
       setForm({ name: "", email: "", password: "", role: "editor" });
       load();
     } finally {
@@ -60,9 +64,12 @@ export function AdminsManager({ currentAdminId }: { currentAdminId: string }) {
     });
     const body = await res.json();
     if (!res.ok) {
-      setError(body?.error?.message ?? "Failed to update.");
+      const message = body?.error?.message ?? "Failed to update.";
+      setError(message);
+      toast.error(message);
       return;
     }
+    toast.success(a.isActive ? "Admin deactivated." : "Admin reactivated.");
     load();
   };
 

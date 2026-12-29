@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { foundation } from "@/content/site";
 
@@ -45,12 +46,17 @@ export function MissionVisionManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        setError(body?.error?.message ?? "Save failed.");
+        const message = body?.error?.message ?? "Save failed.";
+        setError(message);
+        toast.error(message);
         return;
       }
       setSuccess(true);
+      toast.success("Mission & Vision updated.");
     } catch {
-      setError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -63,7 +69,7 @@ export function MissionVisionManager() {
   const inputCls = "w-full rounded-sm border border-neutral-200 px-3 py-2 text-body-sm focus-visible:border-gold-500 focus-visible:outline-none";
 
   return (
-    <form onSubmit={onSave} className="flex max-w-3xl flex-col gap-6 pb-16">
+    <form onSubmit={onSave} className="flex max-w-5xl flex-col gap-6 pb-16">
       <div>
         <h1 className="font-display text-h2 text-green-900">Mission &amp; Vision</h1>
         <p className="mt-1 text-body-sm text-neutral-600">Edit the verified mission and vision statements displayed on the homepage and About page.</p>

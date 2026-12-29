@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ImageUploadField, type UploadedImage } from "@/components/admin/ImageUploadField";
@@ -106,12 +107,17 @@ export function ContactInfoManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        setError(body?.error?.message ?? "Save failed.");
+        const message = body?.error?.message ?? "Save failed.";
+        setError(message);
+        toast.error(message);
         return;
       }
       setSuccess(true);
+      toast.success("Settings saved.");
     } catch {
-      setError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -124,7 +130,7 @@ export function ContactInfoManager() {
   const inputCls = "w-full rounded-sm border border-neutral-200 px-3 py-2 text-body-sm focus-visible:border-gold-500 focus-visible:outline-none";
 
   return (
-    <form onSubmit={onSave} className="flex max-w-xl flex-col gap-6 pb-16">
+    <form onSubmit={onSave} className="flex max-w-5xl flex-col gap-6 pb-16">
       <div>
         <h1 className="font-display text-h2 text-green-900">General Settings</h1>
         <p className="mt-1 text-body-sm text-neutral-600">
@@ -141,7 +147,7 @@ export function ContactInfoManager() {
           <p className="mt-1 text-body-sm text-neutral-600">Shown in the site header, footer, and structured data.</p>
         </div>
         <ImageUploadField module="settings" label="Logo" value={form.logo} onChange={(logo) => setForm({ ...form, logo })} />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 sm:max-w-sm">
           <label className="text-label uppercase text-neutral-600">Company name</label>
           <input className={inputCls} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="Faizane Auliya Foundation" />
         </div>
@@ -155,25 +161,27 @@ export function ContactInfoManager() {
             as &ldquo;to be confirmed&rdquo; rather than a guess.
           </p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">Phone (display)</label>
-          <input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="098818 62777" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">Phone (tel: link)</label>
-          <input className={inputCls} value={form.phoneHref} onChange={(e) => setForm({ ...form, phoneHref: e.target.value })} placeholder="tel:+919881862777" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">Email</label>
-          <input type="email" className={inputCls} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">Phone (display)</label>
+            <input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="098818 62777" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">Phone (tel: link)</label>
+            <input className={inputCls} value={form.phoneHref} onChange={(e) => setForm({ ...form, phoneHref: e.target.value })} placeholder="tel:+919881862777" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">Email</label>
+            <input type="email" className={inputCls} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">Office hours (optional)</label>
+            <input className={inputCls} value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Leave blank if not yet confirmed" />
+          </div>
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-label uppercase text-neutral-600">Address</label>
           <textarea rows={2} className={inputCls} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">Office hours (optional)</label>
-          <input className={inputCls} value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Leave blank if not yet confirmed" />
         </div>
       </div>
 
@@ -223,13 +231,15 @@ export function ContactInfoManager() {
             <span className="text-body-sm font-medium text-charcoal">{form.whatsappEnabled ? "On" : "Off"}</span>
           </label>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">API URL</label>
-          <input className={inputCls} value={form.whatsappApiUrl} onChange={(e) => setForm({ ...form, whatsappApiUrl: e.target.value })} placeholder="http://whatsappnew.bestsms.co.in/wapp/v2/api/send" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label uppercase text-neutral-600">API key</label>
-          <input className={inputCls} value={form.whatsappApiKey} onChange={(e) => setForm({ ...form, whatsappApiKey: e.target.value })} placeholder="fa6dfd2e20c240a29752e9ccc124e6ff" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">API URL</label>
+            <input className={inputCls} value={form.whatsappApiUrl} onChange={(e) => setForm({ ...form, whatsappApiUrl: e.target.value })} placeholder="http://whatsappnew.bestsms.co.in/wapp/v2/api/send" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-label uppercase text-neutral-600">API key</label>
+            <input className={inputCls} value={form.whatsappApiKey} onChange={(e) => setForm({ ...form, whatsappApiKey: e.target.value })} placeholder="fa6dfd2e20c240a29752e9ccc124e6ff" />
+          </div>
         </div>
       </section>
 

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { X, ChevronDown } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { navLinks, contact } from "@/content/site";
@@ -20,6 +20,7 @@ export function MobileMenu({
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   // Scroll lock + Esc to close + focus management.
   useEffect(() => {
@@ -104,10 +105,56 @@ export function MobileMenu({
             <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-5 py-4">
               <ul className="flex flex-col">
                 {links.map((link) => {
-                  const active =
-                    link.href === "/"
+                  const children = "children" in link ? link.children : undefined;
+                  const active = children
+                    ? children.some((c) => pathname.startsWith(c.href))
+                    : link.href === "/"
                       ? pathname === "/"
                       : pathname.startsWith(link.href);
+
+                  if (children) {
+                    const isExpanded = expanded === link.label;
+                    return (
+                      <li key={link.label} className="border-b border-neutral-200/70">
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(isExpanded ? null : link.label)}
+                          aria-expanded={isExpanded}
+                          className={`flex w-full items-center justify-between py-4 font-display text-h4 ${
+                            active ? "text-gold-700" : "text-green-800"
+                          }`}
+                        >
+                          {link.label}
+                          <ChevronDown
+                            className={`h-5 w-5 transition-transform duration-fast ${isExpanded ? "rotate-180" : ""}`}
+                            strokeWidth={2}
+                          />
+                        </button>
+                        {isExpanded ? (
+                          <ul className="flex flex-col pb-3 pl-4">
+                            {children.map((child) => {
+                              const childActive = pathname.startsWith(child.href);
+                              return (
+                                <li key={child.href}>
+                                  <Link
+                                    href={child.href}
+                                    onClick={onClose}
+                                    aria-current={childActive ? "page" : undefined}
+                                    className={`block py-2.5 text-body ${
+                                      childActive ? "text-gold-700" : "text-charcoal"
+                                    }`}
+                                  >
+                                    {child.label}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  }
+
                   return (
                     <li key={link.href} className="border-b border-neutral-200/70">
                       <Link

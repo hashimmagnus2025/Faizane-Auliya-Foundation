@@ -574,24 +574,6 @@ describe(
         assert.equal(second.status, 409);
       });
 
-      test("donation tiers: public endpoint only returns published tiers", async () => {
-        await fetchAs(superadminToken)("/api/admin/donation-tiers", {
-          method: "POST",
-          body: JSON.stringify({ amount: 500, label: "Supporter", published: true }),
-        });
-        await fetchAs(superadminToken)("/api/admin/donation-tiers", {
-          method: "POST",
-          body: JSON.stringify({ amount: 5000, label: "Hidden tier", published: false }),
-        });
-
-        const res = await fetch(`${baseUrl}/api/public/donations/tiers`);
-        const body = await res.json();
-        assert.equal(res.status, 200);
-        assert.ok(body.data.every((t) => t.published !== false));
-        assert.ok(body.data.some((t) => t.label === "Supporter"));
-        assert.ok(!body.data.some((t) => t.label === "Hidden tier"));
-      });
-
       test("donation categories: create, edit, publish publicly and preserve donation snapshot on delete", async () => {
         const categoryName = `Category ${crypto.randomUUID()}`;
         const create = await fetchAs(editorToken)("/api/admin/donation-categories", {

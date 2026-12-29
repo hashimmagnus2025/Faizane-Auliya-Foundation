@@ -120,7 +120,7 @@ export default async function ActivitiesPage() {
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             {schemes.map((s, i) => (
               <Reveal key={s.slug} delay={i * 0.05}>
-                <div className="flex h-full items-start justify-between gap-5 rounded-xl border border-neutral-200 bg-ivory p-6">
+                <div className="faf-card-hover flex h-full items-start justify-between gap-5 rounded-xl border border-neutral-200 bg-ivory p-6 hover:border-gold-200">
                   <div>
                     <h3 className="font-display text-h4 text-green-900">{s.title}</h3>
                     <p className="mt-2 text-body-sm text-neutral-600">{s.description}</p>

@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Faizane Auliya Foundation \u2014 backend API",
+  "description": "Faizane Auliya Foundation — backend API",
   "main": "src/server.js",
   "engines": {
     "node": ">=18.18.0"
   },
   "scripts": {
-    "start": "node init && node src/server.js",
-    "dev": "node init && node --watch src/server.js",
+    "start": "node src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "test": "node --test --test-concurrency=1",
     "bootstrap:admin": "node src/scripts/createFirstAdmin.js",
     "seed:content": "node src/scripts/seedContent.js"
@@ -26,7 +26,11 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.4",
     "multer": "^2.5.0",
+    "next": "^15.1.11",
+    "pdfkit": "^0.21.0",
     "razorpay": "^2.9.8",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   }

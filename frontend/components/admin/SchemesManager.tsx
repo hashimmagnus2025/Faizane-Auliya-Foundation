@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -72,13 +73,18 @@ export function SchemesManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        setFormError(body?.error?.message ?? "Save failed.");
+        const message = body?.error?.message ?? "Save failed.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
+      toast.success(isNew ? "Scheme created." : "Scheme updated.");
       setEditing(null);
       await load();
     } catch {
-      setFormError("Unable to reach the server. Please try again.");
+      const message = "Unable to reach the server. Please try again.";
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -112,7 +118,13 @@ export function SchemesManager() {
     setDeleting(true);
     try {
       const res = await fetch(`/api/admin/schemes/${toDelete._id}`, { method: "DELETE" });
-      if (res.status === 403) setError("Only a superadmin can delete schemes.");
+      if (res.status === 403) {
+        const message = "Only a superadmin can delete schemes.";
+        setError(message);
+        toast.error(message);
+      } else if (res.ok) {
+        toast.success("Scheme deleted.");
+      }
       setToDelete(null);
       await load();
     } finally {
