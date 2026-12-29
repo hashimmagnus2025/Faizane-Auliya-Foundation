@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { pageMetadataFromCms } from "@/lib/seo";
 import {
   HandHeart,
@@ -118,6 +119,15 @@ export default async function DonatePage() {
                   </div>
                 ))}
               </dl>
+              <div className="relative mt-2 aspect-square w-full max-w-[220px] self-center overflow-hidden rounded-lg border border-neutral-200">
+                <Image
+                  src="/images/donate/qrcode.jpg"
+                  alt="Scan to donate via UPI QR code"
+                  fill
+                  sizes="220px"
+                  className="object-contain"
+                />
+              </div>
             </div>
           </div>
         </Container>

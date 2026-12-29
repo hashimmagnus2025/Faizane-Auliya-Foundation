@@ -2,14 +2,11 @@ import Link from "next/link";
 
 /**
  * FAF logo — the foundation's real, original artwork.
- * File: /public/media/faizane-auliya-foundation-logo.jpeg (renamed from the
- * supplied file only for a URL-safe path; the image bytes/artwork are
- * untouched — never recreate, redraw, recolor, or "correct" this asset).
- *
- * The artwork already contains the full wordmark and tagline, so no separate
- * text is rendered alongside it.
+ * Default logo used everywhere the Logo component doesn't receive an
+ * explicit `src` — the footer (variant="light") uses its own file.
  */
-const LOGO_SRC = "/media/faizane-auliya-foundation-logo.jpeg";
+const DEFAULT_LOGO_SRC = "/images/Logo.png";
+const FOOTER_LOGO_SRC = "/images/footer-logo.jpeg";
 const LOGO_W = 884;
 const LOGO_H = 810;
 
@@ -30,7 +27,7 @@ export function Logo({
   const image = (
     // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded logos are remote and not in next.config's image domains
     <img
-      src={src || LOGO_SRC}
+      src={src || (isLight ? FOOTER_LOGO_SRC : DEFAULT_LOGO_SRC)}
       alt={alt || "Faizane Auliya Foundation logo"}
       width={LOGO_W}
       height={LOGO_H}

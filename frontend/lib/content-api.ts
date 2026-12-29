@@ -416,14 +416,14 @@ export async function getSchemes(): Promise<SchemeContent[]> {
   >("/api/public/schemes", ["schemes"]);
   const items = data === null
     ? staticSchemes.map((scheme) => ({
-        slug: scheme.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-        title: scheme.name,
-        description: scheme.detail,
-        icon: null,
-        image: null,
-        benefits: [],
-        reach: scheme.reach,
-      }))
+      slug: scheme.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+      title: scheme.name,
+      description: scheme.detail,
+      icon: null,
+      image: null,
+      benefits: [],
+      reach: scheme.reach,
+    }))
     : data;
   return items.map((s) => ({
     slug: s.slug,

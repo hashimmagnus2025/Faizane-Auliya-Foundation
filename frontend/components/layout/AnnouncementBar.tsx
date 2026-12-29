@@ -1,4 +1,4 @@
-import { contact } from "@/content/site";
+import { contact, foundation } from "@/content/site";
 
 /**
  * Low-priority, factual announcement strip. Contains only verified contact
@@ -9,7 +9,7 @@ export function AnnouncementBar() {
     <div className="bg-green-800 text-ivory">
       <div className="mx-auto flex max-w-wide items-center justify-center gap-x-6 gap-y-1 px-5 py-2 text-center text-caption">
         <span className="hidden sm:inline text-green-100">
-          Serving Nashik since 2020 · Reg. {"F-0020260(NSK)"}
+          Serving Nashik since {foundation.servicesSince} · Reg. {foundation.registrationNo}
         </span>
         <span className="hidden sm:inline text-gold-400/40" aria-hidden>
           |

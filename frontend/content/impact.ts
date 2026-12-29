@@ -51,12 +51,12 @@ export type Scheme = {
 export const schemes: Scheme[] = [
   {
     name: "Sanjay Gandhi Niradhar Yojana",
-    detail: "₹1,000 – ₹1,500 / month for destitute, widows, and disabled persons",
+    detail: "₹1,500 / month for destitute, widows, and disabled persons",
     reach: "60+ individuals",
   },
   {
     name: "Bal Sangopan Yojana",
-    detail: "₹2,200 / month supporting orphaned and vulnerable children",
+    detail: "₹2,250 / month supporting orphaned and vulnerable children",
     reach: "300 children",
   },
   {

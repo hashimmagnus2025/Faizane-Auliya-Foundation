@@ -16,7 +16,7 @@ export const foundation = {
   country: "India",
   registrationNo: "F-0020260(NSK)",
   registeredYear: "2019",
-  servicesSince: "2020",
+  servicesSince: "2019",
   // Verbatim vision & mission from the live site.
   vision:
     "Empowering individuals through education and access to government schemes, ensuring a sustainable, educated, and healthier society.",
