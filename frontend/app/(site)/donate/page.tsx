@@ -98,6 +98,15 @@ export default async function DonatePage() {
                 Bank details are displayed for reference only. Transfers are
                 not processed or automatically confirmed on this page.
               </p>
+              <div className="relative mt-2 aspect-square w-full max-w-[220px] self-center overflow-hidden rounded-lg border border-neutral-200">
+                <Image
+                  src="/images/donate/qrcode.jpg"
+                  alt="Scan to donate via UPI QR code"
+                  fill
+                  sizes="220px"
+                  className="object-contain"
+                />
+              </div>
               <dl className="flex flex-1 flex-col gap-2 text-body-sm">
                 {[
                   ["Account name", donation.bankDetails.accountName],
@@ -119,15 +128,6 @@ export default async function DonatePage() {
                   </div>
                 ))}
               </dl>
-              <div className="relative mt-2 aspect-square w-full max-w-[220px] self-center overflow-hidden rounded-lg border border-neutral-200">
-                <Image
-                  src="/images/donate/qrcode.jpg"
-                  alt="Scan to donate via UPI QR code"
-                  fill
-                  sizes="220px"
-                  className="object-contain"
-                />
-              </div>
             </div>
           </div>
         </Container>
