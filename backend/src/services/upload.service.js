@@ -56,9 +56,13 @@ async function deleteTempFile(filePath) {
  * rejected upload never lingers on disk.
  */
 export async function validateAndSanitizeImage(uploadedPath, moduleName) {
-  const detected = await fileTypeFromFile(uploadedPath).catch(() => undefined);
+  const detected = await fileTypeFromFile(uploadedPath).catch((err) => {
+    console.error("fileTypeFromFile failed:", err?.code, err?.message);
+    return undefined;
+  });
 
   if (!detected || !ALLOWED_MIME_TO_EXT[detected.mime]) {
+    console.error("Image validation rejected upload:", { detected, uploadedPath });
     await deleteTempFile(uploadedPath);
     throw new ApiError(400, "The uploaded file is not a valid JPG, PNG or WebP image.");
   }
