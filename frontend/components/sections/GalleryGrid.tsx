@@ -6,14 +6,10 @@ import { X, ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { MediaFrame } from "@/components/brand/MediaFrame";
 import type { GalleryItem } from "@/content/gallery";
 
-const spanClasses: Record<GalleryItem["span"], string> = {
-  tall: "row-span-2 aspect-[4/5]",
-  wide: "sm:col-span-2 aspect-[16/10]",
-  square: "aspect-square",
-};
-
 /**
  * Responsive gallery grid with an accessible lightbox.
+ * Every tile is a uniform square — a deliberately plain, even grid rather
+ * than a mixed-size mosaic (which left distracting gaps between tiles).
  * Works with real photos (when `src` is set) and gracefully shows honest
  * placeholders otherwise. Keyboard: arrows navigate, Esc closes.
  */
@@ -65,7 +61,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
 
   return (
     <>
-      <div className="grid auto-rows-[minmax(0,1fr)] grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {items.map((item, i) => (
           <button
             key={item.id}
@@ -75,7 +71,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             type="button"
             onClick={() => setIndex(i)}
             aria-label={`Open ${item.alt} in lightbox`}
-            className={`group relative overflow-hidden rounded-lg focus-visible:outline-none ${spanClasses[item.span]}`}
+            className="group relative aspect-square overflow-hidden rounded-lg focus-visible:outline-none"
           >
             <MediaFrame
               src={item.src}
