@@ -98,12 +98,12 @@ export default async function DonatePage() {
                 Bank details are displayed for reference only. Transfers are
                 not processed or automatically confirmed on this page.
               </p>
-              <div className="relative mt-2 aspect-square w-full max-w-[220px] self-center overflow-hidden rounded-lg border border-neutral-200">
+              <div className="relative mt-2 aspect-square w-full max-w-[320px] self-center overflow-hidden rounded-lg border border-neutral-200">
                 <Image
                   src="/images/donate/qrcode.jpg"
                   alt="Scan to donate via UPI QR code"
                   fill
-                  sizes="220px"
+                  sizes="300px"
                   className="object-contain"
                 />
               </div>
