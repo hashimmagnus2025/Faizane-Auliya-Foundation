@@ -2,8 +2,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileTypeFromFile } from "file-type";
 import sharp from "sharp";
+import { put, del } from "@vercel/blob";
 import { UPLOADS_ROOT, moduleDir } from "../config/uploadPaths.js";
 import { ApiError } from "../utils/ApiError.js";
+
+// On Vercel, the project filesystem is read-only and anything written to
+// the one writable path (/tmp) is wiped between invocations/deploys — so
+// locally-stored uploads never survive. Vercel Blob Storage is used there
+// instead, purely additively: local/non-Vercel environments never import
+// or touch this path, so dev behavior (disk writes under backend/uploads)
+// is completely unchanged.
+const useBlobStorage = Boolean(process.env.VERCEL);
 
 const ALLOWED_MIME_TO_EXT = {
   "image/jpeg": ".jpg",
@@ -46,7 +55,7 @@ async function deleteTempFile(filePath) {
  * On any failure, the uploaded file is deleted before throwing — a
  * rejected upload never lingers on disk.
  */
-export async function validateAndSanitizeImage(uploadedPath) {
+export async function validateAndSanitizeImage(uploadedPath, moduleName) {
   const detected = await fileTypeFromFile(uploadedPath).catch(() => undefined);
 
   if (!detected || !ALLOWED_MIME_TO_EXT[detected.mime]) {
@@ -96,18 +105,36 @@ export async function validateAndSanitizeImage(uploadedPath) {
     await deleteTempFile(uploadedPath);
   }
 
+  const filename = path.basename(sanitizedPath);
   const stats = await fs.stat(sanitizedPath);
 
+  // The sanitized file above was written under /tmp (see UPLOADS_ROOT in
+  // config/uploadPaths.js) — that survives only for the rest of THIS
+  // invocation, so it's uploaded to Blob storage (which persists) right
+  // here, then removed from /tmp since nothing else needs it after this.
+  let blobUrl = null;
+  if (useBlobStorage) {
+    const fileBuffer = await fs.readFile(sanitizedPath);
+    const blob = await put(`${moduleName}/${filename}`, fileBuffer, {
+      access: "public",
+      contentType: detected.mime,
+    });
+    blobUrl = blob.url;
+    await deleteTempFile(sanitizedPath);
+  }
+
   return {
-    filename: path.basename(sanitizedPath),
+    filename,
     mimetype: detected.mime,
     width,
     height,
     size: stats.size,
+    blobUrl,
   };
 }
 
-export function buildUploadUrl(moduleName, filename) {
+export function buildUploadUrl(moduleName, filename, blobUrl) {
+  if (blobUrl) return blobUrl;
   return `/uploads/${moduleName}/${filename}`;
 }
 
@@ -121,6 +148,17 @@ export function buildUploadUrl(moduleName, filename) {
  */
 export async function deleteFileSafely(moduleName, filename) {
   const dir = moduleDir(moduleName); // throws on an unknown module — same guard as uploads
+
+  if (useBlobStorage) {
+    try {
+      await del(`${moduleName}/${filename}`);
+      return true;
+    } catch (err) {
+      if (err?.message?.includes("not found")) return false;
+      throw err;
+    }
+  }
+
   const resolved = path.resolve(dir, filename);
 
   if (!resolved.startsWith(path.resolve(UPLOADS_ROOT) + path.sep)) {

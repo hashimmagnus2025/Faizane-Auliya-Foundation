@@ -18,6 +18,9 @@ const FETCH_TIMEOUT_MS = 3000;
 
 function assetUrl(path?: string | null): string | null {
   if (!path) return null;
+  // Vercel Blob Storage returns absolute URLs already — only relative
+  // backend-disk paths ("/uploads/...") need BACKEND_ASSET_URL prepended.
+  if (/^https?:\/\//.test(path)) return path;
   return `${BACKEND_ASSET_URL}${path}`;
 }
 

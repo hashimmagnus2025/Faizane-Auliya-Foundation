@@ -11,12 +11,12 @@ export async function uploadModuleImage(req, res, next) {
   }
 
   try {
-    const result = await validateAndSanitizeImage(req.file.path);
+    const result = await validateAndSanitizeImage(req.file.path, moduleName);
     res.status(201).json({
       success: true,
       message: "Image uploaded successfully.",
       data: {
-        url: buildUploadUrl(moduleName, result.filename),
+        url: buildUploadUrl(moduleName, result.filename, result.blobUrl),
         filename: result.filename,
         width: result.width,
         height: result.height,

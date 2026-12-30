@@ -16,6 +16,7 @@
     "seed:content": "node src/scripts/seedContent.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",

@@ -14,14 +14,20 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     // Real foundation imagery lives either in /public (original site
-    // assets) or, as of Phase 3, as admin-uploaded files served by the
-    // backend at /uploads — both are first-party, verified sources.
+    // assets), as admin-uploaded files served by the backend at /uploads
+    // (local/non-Vercel), or in Vercel Blob Storage (production on Vercel,
+    // where the backend's own filesystem can't persist uploads) — all
+    // first-party, verified sources.
     remotePatterns: [
       {
         protocol: backendAssetUrl.protocol.replace(":", ""),
         hostname: backendAssetUrl.hostname,
         port: backendAssetUrl.port,
         pathname: "/uploads/**",
+      },
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
       },
     ],
   },

@@ -5,50 +5,48 @@ import { Page } from "../models/Page.js";
 import { Testimonial } from "../models/Testimonial.js";
 import { Scheme } from "../models/Scheme.js";
 import { Setting } from "../models/Setting.js";
-import { buildUploadUrl, deleteFileSafely } from "./upload.service.js";
+import { deleteFileSafely } from "./upload.service.js";
 
-const matchesImage = (image, filename, expectedUrl) =>
-  image?.url === expectedUrl || (image?.filename === filename && !image.url);
+// `filename` is always a fresh crypto.randomUUID() (see middleware/upload.js)
+// scoped to one module's folder, so matching on it alone is already
+// unambiguous — and works the same whether the stored `url` is a local
+// "/uploads/..." path or an absolute Vercel Blob URL.
+const matchesImage = (image, filename) => image?.filename === filename;
 
-const imageReferenceQuery = (field, filename, expectedUrl) => ({
-  $or: [{ [`${field}.filename`]: filename }, { [`${field}.url`]: expectedUrl }],
-});
+const imageReferenceQuery = (field, filename) => ({ [`${field}.filename`]: filename });
 
-function containsImage(value, filename, expectedUrl) {
+function containsImage(value, filename) {
   if (!value || typeof value !== "object") return false;
-  if (matchesImage(value, filename, expectedUrl)) return true;
+  if (matchesImage(value, filename)) return true;
   return Object.values(value).some((child) =>
     Array.isArray(child)
-      ? child.some((item) => containsImage(item, filename, expectedUrl))
-      : containsImage(child, filename, expectedUrl),
+      ? child.some((item) => containsImage(item, filename))
+      : containsImage(child, filename),
   );
 }
 
 /** Search every model that can persist an uploaded-image reference. */
 export async function isImageReferenced(moduleName, filename) {
-  const expectedUrl = buildUploadUrl(moduleName, filename);
   const [activities, team, gallery, testimonials, schemes, pages, settings] = await Promise.all([
-    Activity.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
-    TeamMember.find(imageReferenceQuery("photo", filename, expectedUrl)).select("photo").lean(),
-    Gallery.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
-    Testimonial.find(imageReferenceQuery("photo", filename, expectedUrl)).select("photo").lean(),
-    Scheme.find(imageReferenceQuery("image", filename, expectedUrl)).select("image").lean(),
+    Activity.find(imageReferenceQuery("image", filename)).select("image").lean(),
+    TeamMember.find(imageReferenceQuery("photo", filename)).select("photo").lean(),
+    Gallery.find(imageReferenceQuery("image", filename)).select("image").lean(),
+    Testimonial.find(imageReferenceQuery("photo", filename)).select("photo").lean(),
+    Scheme.find(imageReferenceQuery("image", filename)).select("image").lean(),
     Page.find({}).select("sections seo.ogImage").lean(),
-    Setting.find(imageReferenceQuery("general.logo", filename, expectedUrl)).select("general.logo").lean(),
+    Setting.find(imageReferenceQuery("general.logo", filename)).select("general.logo").lean(),
   ]);
 
   return (
-    activities.some((doc) => matchesImage(doc.image, filename, expectedUrl)) ||
-    team.some((doc) => matchesImage(doc.photo, filename, expectedUrl)) ||
-    gallery.some((doc) => matchesImage(doc.image, filename, expectedUrl)) ||
-    testimonials.some((doc) => matchesImage(doc.photo, filename, expectedUrl)) ||
-    schemes.some((doc) => matchesImage(doc.image, filename, expectedUrl)) ||
+    activities.some((doc) => matchesImage(doc.image, filename)) ||
+    team.some((doc) => matchesImage(doc.photo, filename)) ||
+    gallery.some((doc) => matchesImage(doc.image, filename)) ||
+    testimonials.some((doc) => matchesImage(doc.photo, filename)) ||
+    schemes.some((doc) => matchesImage(doc.image, filename)) ||
     pages.some(
-      (doc) =>
-        containsImage(doc.sections, filename, expectedUrl) ||
-        matchesImage(doc.seo?.ogImage, filename, expectedUrl),
+      (doc) => containsImage(doc.sections, filename) || matchesImage(doc.seo?.ogImage, filename),
     ) ||
-    settings.some((doc) => matchesImage(doc.general?.logo, filename, expectedUrl))
+    settings.some((doc) => matchesImage(doc.general?.logo, filename))
   );
 }
 
