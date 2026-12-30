@@ -127,37 +127,52 @@ export default async function ContactPage() {
         </Container>
       </Section>
 
-      {/* Location — links to a Google Maps search for the verified address.
-          (Uses the address string only; no invented coordinates or embed.) */}
+      {/* Location — embeds the foundation's confirmed Google Maps pin when
+          an admin has set one (General Settings); otherwise falls back to a
+          Maps search link built from the verified address only. */}
       <Section tone="surface" spacing="tight">
         <Container>
-          <Reveal>
-            <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-neutral-200 bg-ivory px-6 py-16 text-center shadow-sm">
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-green-700 text-gold-400">
-                <MapPin className="h-6 w-6" strokeWidth={1.75} aria-hidden />
-              </span>
-              <h3 className="font-display text-h4 text-green-900">
-                Find us in Bharat Nagar, Nashik
-              </h3>
-              <p className="max-w-md text-body-sm text-neutral-600">
-                {contact.address}
-              </p>
-              <ButtonLink
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  contact.address,
-                )}`}
-                external
-                variant="outline"
-              >
-                <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                View on Google Maps
-              </ButtonLink>
-              <p className="text-caption text-neutral-500">
-                An exact location pin / embedded map can be added once confirmed
-                with the foundation.
-              </p>
-            </div>
-          </Reveal>
+          {contact.mapEmbedUrl ? (
+            <Reveal>
+              <div className="overflow-hidden rounded-xl border border-neutral-200 shadow-sm">
+                <iframe
+                  src={contact.mapEmbedUrl}
+                  width="100%"
+                  height="450"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  title="Faizane Auliya Foundation — location map"
+                  className="block"
+                />
+              </div>
+            </Reveal>
+          ) : (
+            <Reveal>
+              <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-neutral-200 bg-ivory px-6 py-16 text-center shadow-sm">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-green-700 text-gold-400">
+                  <MapPin className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+                </span>
+                <h3 className="font-display text-h4 text-green-900">
+                  Find us in Bharat Nagar, Nashik
+                </h3>
+                <p className="max-w-md text-body-sm text-neutral-600">
+                  {contact.address}
+                </p>
+                <ButtonLink
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    contact.address,
+                  )}`}
+                  external
+                  variant="outline"
+                >
+                  <MapPin className="h-4 w-4" strokeWidth={1.75} />
+                  View on Google Maps
+                </ButtonLink>
+              </div>
+            </Reveal>
+          )}
         </Container>
       </Section>
     </>

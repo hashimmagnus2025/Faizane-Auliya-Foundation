@@ -8,11 +8,10 @@ import { MediaFrame } from "@/components/brand/MediaFrame";
 import { getTeam } from "@/lib/content-api";
 
 /**
- * Section 08 — Leadership preview. Real names/designations; portraits kept
- * as placeholders on this homepage teaser by request (real photos are shown
- * on the full /team page) — photoUrl is deliberately never read here, even
- * though the data layer provides it. President (with the only real bio) is
- * featured.
+ * Section 08 — Leadership preview. Real names/designations/bios; portraits
+ * kept as placeholders on this homepage teaser by request (real photos are
+ * shown on the full /team page) — photoUrl is deliberately never read here,
+ * even though the data layer provides it.
  */
 export async function TeamPreview() {
   const team = await getTeam();
@@ -82,6 +81,11 @@ export async function TeamPreview() {
                     <span className="text-caption font-semibold uppercase tracking-[0.1em] text-gold-700">
                       {m.role}
                     </span>
+                    {m.bio ? (
+                      <p className="mt-1 text-body-sm text-neutral-600">
+                        {m.bio}
+                      </p>
+                    ) : null}
                   </div>
                 </article>
               </Reveal>

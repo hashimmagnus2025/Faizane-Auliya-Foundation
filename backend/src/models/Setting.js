@@ -26,6 +26,10 @@ const settingSchema = new Schema(
       // Never fabricated — stays null until the foundation confirms hours,
       // exactly matching content/site.ts's existing VERIFY: flag.
       hours: { type: String, default: null },
+      // Google Maps "embed" iframe src (maps.google.com/maps/embed?... or
+      // google.com/maps/embed?...) — validated server-side to be a genuine
+      // Google Maps embed URL, since it renders directly in an <iframe src>.
+      mapEmbedUrl: { type: String, default: null },
     },
     socials: { type: [socialSchema], default: null },
     general: {

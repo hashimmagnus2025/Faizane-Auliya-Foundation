@@ -161,6 +161,7 @@ export type ContactContent = {
   email: string;
   address: string;
   hours: string | null;
+  mapEmbedUrl: string | null;
   socials: Array<{ label: string; href: string; icon: string }>;
 };
 
@@ -170,14 +171,15 @@ export async function getContactSettings(): Promise<ContactContent> {
     socials: ContactContent["socials"] | null;
   }>("/api/public/settings", ["settings"]);
   const fallbackSocials = staticSocials.map((item) => ({ ...item }));
-  if (!data) return { ...staticContact, socials: fallbackSocials };
-  if (!data.contact) return { ...staticContact, socials: data.socials ?? fallbackSocials };
+  if (!data) return { ...staticContact, mapEmbedUrl: null, socials: fallbackSocials };
+  if (!data.contact) return { ...staticContact, mapEmbedUrl: null, socials: data.socials ?? fallbackSocials };
   return {
     phone: data.contact.phone ?? "",
     phoneHref: data.contact.phoneHref ?? "",
     email: data.contact.email ?? "",
     address: data.contact.address ?? "",
     hours: data.contact.hours ?? null,
+    mapEmbedUrl: data.contact.mapEmbedUrl ?? null,
     socials: data.socials ?? fallbackSocials,
   };
 }

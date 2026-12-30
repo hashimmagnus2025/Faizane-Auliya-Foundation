@@ -15,6 +15,7 @@ type FormState = {
   email: string;
   address: string;
   hours: string;
+  mapEmbedUrl: string;
   socials: SocialLink[];
   companyName: string;
   logo: UploadedImage | null;
@@ -30,6 +31,7 @@ const EMPTY: FormState = {
   email: "",
   address: "",
   hours: "",
+  mapEmbedUrl: "",
   socials: DEFAULT_SOCIALS,
   companyName: "",
   logo: null,
@@ -59,6 +61,7 @@ export function ContactInfoManager() {
           email: c.email ?? "",
           address: c.address ?? "",
           hours: c.hours ?? "",
+          mapEmbedUrl: c.mapEmbedUrl ?? "",
           socials: body?.data?.socials ?? DEFAULT_SOCIALS,
           companyName: g.companyName ?? "",
           logo: g.logo?.url ? { url: g.logo.url, filename: g.logo.filename } : null,
@@ -90,6 +93,7 @@ export function ContactInfoManager() {
             email: form.email || null,
             address: form.address || null,
             hours: form.hours || null,
+            mapEmbedUrl: form.mapEmbedUrl || null,
           },
           socials: form.socials
             .filter((social) => social.label.trim() && social.href.trim())
@@ -107,7 +111,10 @@ export function ContactInfoManager() {
       });
       const body = await res.json();
       if (!res.ok) {
-        const message = body?.error?.message ?? "Save failed.";
+        const details = body?.error?.details as Record<string, string> | undefined;
+        const message = details
+          ? Object.entries(details).map(([field, msg]) => `${field}: ${msg}`).join(" · ")
+          : body?.error?.message ?? "Save failed.";
         setError(message);
         toast.error(message);
         return;
@@ -182,6 +189,20 @@ export function ContactInfoManager() {
         <div className="flex flex-col gap-1.5">
           <label className="text-label uppercase text-neutral-600">Address</label>
           <textarea rows={2} className={inputCls} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-label uppercase text-neutral-600">Google Maps embed URL (optional)</label>
+          <input
+            className={inputCls}
+            value={form.mapEmbedUrl}
+            onChange={(e) => setForm({ ...form, mapEmbedUrl: e.target.value })}
+            placeholder="https://www.google.com/maps/embed?pb=…"
+          />
+          <p className="text-caption text-neutral-500">
+            From Google Maps: Share → Embed a map → copy only the <code>src</code>
+            URL inside the iframe code. Leave blank to show the &ldquo;View on
+            Google Maps&rdquo; link instead.
+          </p>
         </div>
       </div>
 

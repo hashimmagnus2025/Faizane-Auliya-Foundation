@@ -131,6 +131,28 @@ export const settingsUpdateSchema = z.object({
     email: z.string().nullable().optional(),
     address: z.string().nullable().optional(),
     hours: z.string().nullable().optional(),
+    mapEmbedUrl: z.preprocess(
+      (value) => (typeof value === "string" ? value.trim() || null : value),
+      z
+        .string()
+        .url()
+        .nullable()
+        .optional()
+        .refine(
+          (value) => {
+            if (value === null || value === undefined) return true;
+            try {
+              const { protocol, hostname } = new URL(value);
+              return protocol === "https:" && /(^|\.)google\.com$/.test(hostname);
+            } catch {
+              // Already flagged by the preceding .url() check — don't also
+              // throw here, just let that check's error message surface.
+              return true;
+            }
+          },
+          "Map embed URL must be a https://www.google.com/maps/embed… link.",
+        ),
+    ),
   }),
   socials: z.array(
     z.object({
